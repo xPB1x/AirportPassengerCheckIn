@@ -1,11 +1,15 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+using log4net;
+
 using AirportPassengerCheckIn.Data;
 using AirportPassengerCheckIn.Services;
 using AirportPassengerCheckIn.Models.Identity;
-
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using AirportPassengerCheckIn.Services.Registration.Interfaces;
 using AirportPassengerCheckIn.Services.Registration;
+using log4net.Config;
+using AirportPassengerCheckIn.Logging;
 
 namespace AirportPassengerCheckIn
 {
@@ -13,6 +17,10 @@ namespace AirportPassengerCheckIn
     {
         public static async Task Main(string[] args)
         {
+            var logRepository = LogManager.GetRepository(
+                System.Reflection.Assembly.GetEntryAssembly());
+            XmlConfigurator.Configure(logRepository, new FileInfo("log4net.config"));
+
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
@@ -33,8 +41,17 @@ namespace AirportPassengerCheckIn
 
             builder.Services.AddScoped<BookingNumberGenerator>();
             builder.Services.AddScoped<BookingService>();
-            builder.Services.AddScoped<IOnlineRegistrationService, OnlineRegistrationService>();
-            builder.Services.AddScoped<IAirportRegistrationService, AirportRegistrationService>();
+            builder.Services.AddScoped<IOnlineRegistrationService>(serviceProvider =>
+                new OnlineRegistrationService(
+                    serviceProvider.GetRequiredService<ApplicationDbContext>(),
+                    serviceProvider.GetRequiredService<TimeProvider>(),
+                    new AppLogger(typeof(OnlineRegistrationService))));
+
+            builder.Services.AddScoped<IAirportRegistrationService>(serviceProvider =>
+                new AirportRegistrationService(
+                    serviceProvider.GetRequiredService<ApplicationDbContext>(),
+                    serviceProvider.GetRequiredService<TimeProvider>(),
+                    new AppLogger(typeof(AirportRegistrationService))));
 
             var app = builder.Build();
 

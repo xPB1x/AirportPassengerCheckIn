@@ -1,10 +1,11 @@
 {
   "version": 2,
-  "dgSpecHash": "GNYliqS1ICg=",
+  "dgSpecHash": "Dk65oWp6Bew=",
   "success": true,
   "projectFilePath": "D:\\Уник\\3 курс\\Технологии программирования\\ТП_КП\\AirportPassengerCheckIn\\AirportPassengerCheckIn.Test\\AirportPassengerCheckIn.Test.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\bryzg\\.nuget\\packages\\coverlet.collector\\6.0.4\\coverlet.collector.6.0.4.nupkg.sha512",
+    "C:\\Users\\bryzg\\.nuget\\packages\\log4net\\3.6.0\\log4net.3.6.0.nupkg.sha512",
     "C:\\Users\\bryzg\\.nuget\\packages\\microsoft.applicationinsights\\2.22.0\\microsoft.applicationinsights.2.22.0.nupkg.sha512",
     "C:\\Users\\bryzg\\.nuget\\packages\\microsoft.aspnetcore.cryptography.internal\\10.0.14\\microsoft.aspnetcore.cryptography.internal.10.0.14.nupkg.sha512",
     "C:\\Users\\bryzg\\.nuget\\packages\\microsoft.aspnetcore.cryptography.keyderivation\\10.0.14\\microsoft.aspnetcore.cryptography.keyderivation.10.0.14.nupkg.sha512",
@@ -57,17 +58,10 @@
     "C:\\Users\\bryzg\\.nuget\\packages\\swashbuckle.aspnetcore\\11.0.1\\swashbuckle.aspnetcore.11.0.1.nupkg.sha512",
     "C:\\Users\\bryzg\\.nuget\\packages\\swashbuckle.aspnetcore.swagger\\11.0.1\\swashbuckle.aspnetcore.swagger.11.0.1.nupkg.sha512",
     "C:\\Users\\bryzg\\.nuget\\packages\\swashbuckle.aspnetcore.swaggergen\\11.0.1\\swashbuckle.aspnetcore.swaggergen.11.0.1.nupkg.sha512",
-    "C:\\Users\\bryzg\\.nuget\\packages\\swashbuckle.aspnetcore.swaggerui\\11.0.1\\swashbuckle.aspnetcore.swaggerui.11.0.1.nupkg.sha512"
+    "C:\\Users\\bryzg\\.nuget\\packages\\swashbuckle.aspnetcore.swaggerui\\11.0.1\\swashbuckle.aspnetcore.swaggerui.11.0.1.nupkg.sha512",
+    "C:\\Users\\bryzg\\.nuget\\packages\\system.configuration.configurationmanager\\4.5.0\\system.configuration.configurationmanager.4.5.0.nupkg.sha512",
+    "C:\\Users\\bryzg\\.nuget\\packages\\system.security.cryptography.protecteddata\\4.5.0\\system.security.cryptography.protecteddata.4.5.0.nupkg.sha512",
+    "C:\\Users\\bryzg\\.nuget\\packages\\system.security.permissions\\4.5.0\\system.security.permissions.4.5.0.nupkg.sha512"
   ],
-  "logs": [
-    {
-      "code": "NU1900",
-      "level": "Warning",
-      "message": "Произошла ошибка при получении данных уязвимости пакета: Не удалось загрузить индекс службы для источника https://api.nuget.org/v3/index.json.",
-      "projectPath": "D:\\Уник\\3 курс\\Технологии программирования\\ТП_КП\\AirportPassengerCheckIn\\AirportPassengerCheckIn.Test\\AirportPassengerCheckIn.Test.csproj",
-      "warningLevel": 1,
-      "filePath": "D:\\Уник\\3 курс\\Технологии программирования\\ТП_КП\\AirportPassengerCheckIn\\AirportPassengerCheckIn.Test\\AirportPassengerCheckIn.Test.csproj",
-      "targetGraphs": []
-    }
-  ]
+  "logs": []
 }

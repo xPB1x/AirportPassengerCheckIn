@@ -228,7 +228,7 @@ namespace AirportPassengerCheckIn.Controllers
 
             
 
-            var booking = bookingPassenger.Booking;
+            var booking = bookingPassenger!.Booking;
             var flight = booking.Flight;
             var registration = bookingPassenger.Registration;
 

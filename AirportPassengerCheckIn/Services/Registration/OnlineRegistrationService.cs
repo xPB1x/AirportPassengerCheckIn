@@ -1,4 +1,5 @@
 ﻿using AirportPassengerCheckIn.Data;
+using AirportPassengerCheckIn.Logging;
 using AirportPassengerCheckIn.Models;
 using AirportPassengerCheckIn.Models.Enums;
 using AirportPassengerCheckIn.Services.Registration.Interfaces;
@@ -13,10 +14,15 @@ namespace AirportPassengerCheckIn.Services.Registration
     {
         private readonly ApplicationDbContext _context;
         private readonly TimeProvider _timeProvider;
+        private readonly AppLogger _logger;
 
-        public OnlineRegistrationService(ApplicationDbContext context, TimeProvider timeProvider) {
+        public OnlineRegistrationService(
+            ApplicationDbContext context, 
+            TimeProvider timeProvider,
+            AppLogger logger) {
             _context = context;
             _timeProvider = timeProvider;
+            _logger = logger;
         }
 
         public async Task<RegistrationResult> CheckStartRegistrationAsync(

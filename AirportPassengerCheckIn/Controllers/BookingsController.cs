@@ -48,7 +48,7 @@ namespace AirportPassengerCheckIn.Controllers
                     .ThenInclude(bp => bp.Passenger)
                 .Include(b => b.BookingPassengers)
                     .ThenInclude(bp => bp.Registration)
-                        .ThenInclude(r => r.Seat)
+                        .ThenInclude(r => r!.Seat)
                 .Where(b => b.BookingNumber == bookingNumber)
                 .Select(b => new BookingDTO
                 {

@@ -1,4 +1,5 @@
-﻿using AirportPassengerCheckIn.Models.Enums;
+﻿using AirportPassengerCheckIn.Logging;
+using AirportPassengerCheckIn.Models.Enums;
 using AirportPassengerCheckIn.Services.Registration;
 using AirportPassengerCheckIn.Services.Registration.Results;
 using AirportPassengerCheckIn.Test.Infrastructure;
@@ -36,7 +37,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
             };
             bookingPassenger.Registration = registration;
 
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.GetContinueStepOnlineAsync("test-user", bookingPassenger.Id);
 
@@ -72,7 +73,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
 
             bookingPassenger.Registration = registration;
 
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.GetContinueStepOnlineAsync("test-user", bookingPassenger.Id);
 
@@ -103,7 +104,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
             bookingPassenger.Registration = registration;
 
 
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.GetContinueStepOnlineAsync("test-user", bookingPassenger.Id + 1);
 
@@ -132,7 +133,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
             bookingPassenger.Registration = registration;
 
 
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.GetContinueStepOnlineAsync("another-user", bookingPassenger.Id);
 
@@ -166,7 +167,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
             bookingPassenger.Registration = registration;
 
 
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.GetContinueStepOnlineAsync("test-user", bookingPassenger.Id);
 
@@ -202,7 +203,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
             bookingPassenger.Registration = registration;
 
 
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.GetContinueStepOnlineAsync("test-user", bookingPassenger.Id);
 

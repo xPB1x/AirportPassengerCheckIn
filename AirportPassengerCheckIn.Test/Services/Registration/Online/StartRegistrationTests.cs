@@ -1,4 +1,5 @@
-﻿using AirportPassengerCheckIn.Models.Enums;
+﻿using AirportPassengerCheckIn.Logging;
+using AirportPassengerCheckIn.Models.Enums;
 using AirportPassengerCheckIn.Services.Registration;
 using AirportPassengerCheckIn.Services.Registration.Results;
 using AirportPassengerCheckIn.Test.Infrastructure;
@@ -27,7 +28,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
                     context,
                     now.UtcDateTime.AddHours(12));
 
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.StartRegistrationAsync("test-user", bookingPassenger.Id);
 
@@ -53,7 +54,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
             var departureTime = now.UtcDateTime.AddHours(12);
 
             var bookingPassenger = await TestDataFactory.CreateBookingPassengerAsync(context, departureTime);
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.StartRegistrationAsync("test-user", bookingPassenger.Id+1);
 
@@ -72,7 +73,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
             var departureTime = now.UtcDateTime.AddHours(12);
 
             var bookingPassenger = await TestDataFactory.CreateBookingPassengerAsync(context, departureTime);
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.StartRegistrationAsync("another-user", bookingPassenger.Id);
 
@@ -97,7 +98,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
                     now.UtcDateTime.AddHours(12));
             bookingPassenger.Booking.Status = BookingStatus.Cancelled;
 
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.StartRegistrationAsync("test-user", bookingPassenger.Id);
 
@@ -123,7 +124,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
             var departureTime = now.UtcDateTime.AddHours(hoursUntilDeparture);
 
             var bookingPassenger = await TestDataFactory.CreateBookingPassengerAsync(context, departureTime);
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.StartRegistrationAsync("test-user", bookingPassenger.Id);
 
@@ -152,7 +153,7 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
             };
             bookingPassenger.Registration = registration;
 
-            var service = new OnlineRegistrationService(context, timeProvider);
+            var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
             var result = await service.StartRegistrationAsync("test-user", bookingPassenger.Id);
 
