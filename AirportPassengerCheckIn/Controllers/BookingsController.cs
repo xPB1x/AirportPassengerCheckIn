@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using AirportPassengerCheckIn.Data;
 using AirportPassengerCheckIn.DTOs;
 using Microsoft.EntityFrameworkCore;
-using AirportPassengerCheckIn.Services;
 using AirportPassengerCheckIn.DTOs.Bookings;
 using System.Security.Claims;
+using AirportPassengerCheckIn.Services.Booking;
 
 namespace AirportPassengerCheckIn.Controllers
 {

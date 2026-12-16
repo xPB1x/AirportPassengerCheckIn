@@ -133,10 +133,10 @@ namespace AirportPassengerCheckIn.Controllers
                 }
 
                 var role = model.AccountType;
-                var roleResult = await _userManager.CreateAsync(user, model.AccountType);
+                var roleResult = await _userManager.AddToRoleAsync(user, model.AccountType);
                 if (!roleResult.Succeeded)
                 {
-                    foreach (var error in createResult.Errors)
+                    foreach (var error in roleResult.Errors)
                     {
                         ModelState.AddModelError(
                             string.Empty, error.Description);

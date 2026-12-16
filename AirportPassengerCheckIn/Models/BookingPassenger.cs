@@ -1,4 +1,5 @@
 ﻿using AirportPassengerCheckIn.Models.Enums;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace AirportPassengerCheckIn.Models
 {
@@ -10,7 +11,9 @@ namespace AirportPassengerCheckIn.Models
 
         public int PassengerId { get; set; }
         public Passenger Passenger { get; set; } = null!;
-        public Registration? Registration { get; set; }
+        public ICollection<Registration> Registrations { get; set; } = new List<Registration>();
+        [NotMapped]
+        public Registration? Registration => Registrations.SingleOrDefault(r => r.Status != RegistrationStatus.Canceled);
         public int CountPaidBaggages { get; set; } = 0;
         public SeatClass SeatClass { get; set; }
     }

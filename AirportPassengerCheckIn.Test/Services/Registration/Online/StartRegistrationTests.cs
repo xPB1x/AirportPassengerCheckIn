@@ -151,7 +151,8 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
                 Type = RegistrationType.Online,
                 Status = RegistrationStatus.Active
             };
-            bookingPassenger.Registration = registration;
+            bookingPassenger.Registrations.Add(registration);
+            await context.SaveChangesAsync();
 
             var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 

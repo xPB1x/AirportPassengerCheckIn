@@ -2,13 +2,14 @@
 using AirportPassengerCheckIn.Models;
 using AirportPassengerCheckIn.Models.Enums;
 using AirportPassengerCheckIn.Services;
+using AirportPassengerCheckIn.Services.Booking;
 
 
 namespace AirportPassengerCheckIn.Data
 {
     public static class DbInitializer
     {
-        public static async Task InitializeAsync(ApplicationDbContext context, BookingNumberGenerator bookingNumberGenerator)
+        public static async Task InitializeAsync(ApplicationDbContext context, BookingNumberService bookingNumberGenerator)
         {
             //Block1 Entities without relationships
             if (!await context.Airports.AnyAsync())

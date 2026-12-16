@@ -35,7 +35,8 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
                 Type = RegistrationType.Online,
                 Status = RegistrationStatus.Active
             };
-            bookingPassenger.Registration = registration;
+            bookingPassenger.Registrations.Add(registration);
+            await context.SaveChangesAsync();
 
             var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
@@ -62,16 +63,11 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
                     context,
                     now.UtcDateTime.AddHours(12));
 
-            var registration = new Models.Registration
-            {
-                BookingPassengerId = bookingPassenger.Id,
-                RegistrationTime = DateTime.UtcNow,
-                Type = RegistrationType.Online,
-                Status = RegistrationStatus.Active,
-                SeatId = 1
-            };
-
-            bookingPassenger.Registration = registration;
+            var seat = await TestDataFactory.CreateSeatAsync(
+                context, bookingPassenger.Booking.Flight.Aircraft, "3A");
+            await TestDataFactory.CreateRegistrationAsync(
+                context, bookingPassenger, now.UtcDateTime, seat);
+            context.ChangeTracker.Clear();
 
             var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
 
@@ -101,7 +97,8 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
                 Type = RegistrationType.Online,
                 Status = RegistrationStatus.Active
             };
-            bookingPassenger.Registration = registration;
+            bookingPassenger.Registrations.Add(registration);
+            await context.SaveChangesAsync();
 
 
             var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
@@ -130,7 +127,8 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
                 Type = RegistrationType.Online,
                 Status = RegistrationStatus.Active
             };
-            bookingPassenger.Registration = registration;
+            bookingPassenger.Registrations.Add(registration);
+            await context.SaveChangesAsync();
 
 
             var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
@@ -164,7 +162,8 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
                 Type = RegistrationType.Online,
                 Status = RegistrationStatus.Active
             };
-            bookingPassenger.Registration = registration;
+            bookingPassenger.Registrations.Add(registration);
+            await context.SaveChangesAsync();
 
 
             var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));
@@ -200,7 +199,8 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online
                 Type = RegistrationType.Online,
                 Status = RegistrationStatus.Active
             };
-            bookingPassenger.Registration = registration;
+            bookingPassenger.Registrations.Add(registration);
+            await context.SaveChangesAsync();
 
 
             var service = new OnlineRegistrationService(context, timeProvider, new AppLogger(typeof(OnlineRegistrationService)));

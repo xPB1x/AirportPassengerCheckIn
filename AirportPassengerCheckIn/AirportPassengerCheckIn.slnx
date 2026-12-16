@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="../AirportKeysGenerator/AirportKeysGenerator.csproj" Id="1b92cfa6-9ddf-47b3-9872-6327a80962b4" />
   <Project Path="../AirportPassengerCheckIn.Test/AirportPassengerCheckIn.Test.csproj" Id="28437a2e-f5f9-44d3-80d0-be88d3d48d7b" />
   <Project Path="AirportPassengerCheckIn.csproj" />
 </Solution>

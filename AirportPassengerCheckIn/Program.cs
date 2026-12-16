@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using log4net;
 
 using AirportPassengerCheckIn.Data;
-using AirportPassengerCheckIn.Services;
 using AirportPassengerCheckIn.Models.Identity;
 using AirportPassengerCheckIn.Services.Registration.Interfaces;
 using AirportPassengerCheckIn.Services.Registration;
 using log4net.Config;
 using AirportPassengerCheckIn.Logging;
+using AirportPassengerCheckIn.Services.Booking;
 
 namespace AirportPassengerCheckIn
 {
@@ -39,7 +39,7 @@ namespace AirportPassengerCheckIn
 
             builder.Services.AddSingleton(TimeProvider.System);
 
-            builder.Services.AddScoped<BookingNumberGenerator>();
+            builder.Services.AddScoped<BookingNumberService>();
             builder.Services.AddScoped<BookingService>();
             builder.Services.AddScoped<IOnlineRegistrationService>(serviceProvider =>
                 new OnlineRegistrationService(
@@ -74,20 +74,20 @@ namespace AirportPassengerCheckIn
                 var services = scope.ServiceProvider;
 
                 var context = services.GetRequiredService<ApplicationDbContext>();
-                var bookingNumberGenerator = services.GetRequiredService<BookingNumberGenerator>();
+                var bookingNumberService = services.GetRequiredService<BookingNumberService>();
 
                 var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
                 var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
                 var configuration = services.GetRequiredService<IConfiguration>();
 
-                await DbInitializer.InitializeAsync(context, bookingNumberGenerator);
+                await DbInitializer.InitializeAsync(context, bookingNumberService);
                 await IdentityInitializer.InitializeAsync(roleManager, userManager, configuration);
             }
 
             app.UseHttpsRedirection();
             app.UseRouting();
 
-            app.UseAuthorization();
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();

@@ -1050,8 +1050,17 @@
           }
         }
       },
+      "AirportKeysGenerator/1.0.0": {
+        "runtime": {
+          "AirportKeysGenerator.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
       "AirportPassengerCheckIn/1.0.0": {
         "dependencies": {
+          "AirportKeysGenerator": "1.0.0",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "10.0.14",
           "Microsoft.EntityFrameworkCore": "10.0.14",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.3",
@@ -1324,6 +1333,11 @@
       "sha512": "sha512-9gdyuARhUR7H+p5CjyUB/zPk7/Xut3wUSP8NJQB6iZr8L3XUXTMdoLeVAg9N4rqF8oIpE7MpdqHdDHQ7XgJe0g==",
       "path": "system.security.permissions/4.5.0",
       "hashPath": "system.security.permissions.4.5.0.nupkg.sha512"
+    },
+    "AirportKeysGenerator/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
     },
     "AirportPassengerCheckIn/1.0.0": {
       "type": "project",

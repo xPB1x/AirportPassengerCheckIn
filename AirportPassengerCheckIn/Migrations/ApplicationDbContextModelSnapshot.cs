@@ -423,7 +423,8 @@ namespace AirportPassengerCheckIn.Migrations
                     b.HasIndex("AirportEmployeeId");
 
                     b.HasIndex("BookingPassengerId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Status\" <> 'Canceled'");
 
                     b.HasIndex("SeatId");
 
@@ -694,8 +695,8 @@ namespace AirportPassengerCheckIn.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("AirportPassengerCheckIn.Models.BookingPassenger", "BookingPassenger")
-                        .WithOne("Registration")
-                        .HasForeignKey("AirportPassengerCheckIn.Models.Registration", "BookingPassengerId")
+                        .WithMany("Registrations")
+                        .HasForeignKey("BookingPassengerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -797,7 +798,7 @@ namespace AirportPassengerCheckIn.Migrations
 
             modelBuilder.Entity("AirportPassengerCheckIn.Models.BookingPassenger", b =>
                 {
-                    b.Navigation("Registration");
+                    b.Navigation("Registrations");
                 });
 
             modelBuilder.Entity("AirportPassengerCheckIn.Models.Flight", b =>

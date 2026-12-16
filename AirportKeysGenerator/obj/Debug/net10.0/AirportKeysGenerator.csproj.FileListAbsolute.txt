@@ -1,0 +1,13 @@
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\bin\Debug\net10.0\AirportKeysGenerator.deps.json
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\bin\Debug\net10.0\AirportKeysGenerator.dll
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\bin\Debug\net10.0\AirportKeysGenerator.pdb
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\AirportKeysGenerator.GeneratedMSBuildEditorConfig.editorconfig
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\AirportKeysGenerator.AssemblyInfoInputs.cache
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\AirportKeysGenerator.AssemblyInfo.cs
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\AirportKeysGenerator.csproj.CoreCompileInputs.cache
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\AirportKeysGenerator.sourcelink.json
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\AirportKeysGenerator.dll
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\refint\AirportKeysGenerator.dll
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\AirportKeysGenerator.pdb
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\ref\AirportKeysGenerator.dll
+D:\Уник\3 курс\Технологии программирования\ТП_КП\AirportPassengerCheckIn\AirportKeysGenerator\obj\Debug\net10.0\AirportK.01E166A3.Up2Date

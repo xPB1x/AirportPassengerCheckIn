@@ -1421,10 +1421,21 @@
           "lib/netstandard2.0/System.Security.Permissions.dll": {}
         }
       },
+      "AirportKeysGenerator/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "compile": {
+          "bin/placeholder/AirportKeysGenerator.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/AirportKeysGenerator.dll": {}
+        }
+      },
       "AirportPassengerCheckIn/1.0.0": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v10.0",
         "dependencies": {
+          "AirportKeysGenerator": "1.0.0",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "10.0.14",
           "Microsoft.EntityFrameworkCore": "10.0.14",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.3",
@@ -3606,6 +3617,11 @@
         "useSharedDesignerContext.txt",
         "version.txt"
       ]
+    },
+    "AirportKeysGenerator/1.0.0": {
+      "type": "project",
+      "path": "../AirportKeysGenerator/AirportKeysGenerator.csproj",
+      "msbuildProject": "../AirportKeysGenerator/AirportKeysGenerator.csproj"
     },
     "AirportPassengerCheckIn/1.0.0": {
       "type": "project",

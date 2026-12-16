@@ -144,9 +144,9 @@ namespace AirportPassengerCheckIn.Data
                     .HasForeignKey(bp => bp.PassengerId)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasOne(bp => bp.Registration)
+                entity.HasMany(bp => bp.Registrations)
                     .WithOne(r => r.BookingPassenger)
-                    .HasForeignKey<Registration>(r => r.BookingPassengerId)
+                    .HasForeignKey(r => r.BookingPassengerId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
@@ -187,7 +187,8 @@ namespace AirportPassengerCheckIn.Data
             modelBuilder.Entity<Registration>(entity =>
             {
                 entity.HasIndex(r => r.BookingPassengerId)
-                    .IsUnique();
+                    .IsUnique()
+                    .HasFilter("\"Status\" <> 'Canceled'");
 
                 entity.Property(r => r.Type)
                     .HasConversion<string>();

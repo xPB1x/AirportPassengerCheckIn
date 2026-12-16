@@ -34,19 +34,19 @@ namespace AirportPassengerCheckIn.Services.Registration
             var bookingPassenger = await _context.BookingPassengers
                  .Include(bp => bp.Booking)
                      .ThenInclude(b => b.Flight)
-                 .Include(bp => bp.Registration)
+                 .Include(bp => bp.Registrations)
                  .FirstOrDefaultAsync(bp => bp.Id == bookingPassengerId);
 
             if (bookingPassenger == null)
             {
-                _logger.Warn("Не удалось начать регистрацию: пассажир не найден");
+                _logger.Warn(nameof(StartRegistrationAsync), "Не удалось начать регистрацию: пассажир не найден");
                 return RegistrationResult.Failure(
                     RegistrationError.NotFound);
             }
 
             if (bookingPassenger.Booking.Status != BookingStatus.Confirmed)
             {
-                _logger.Warn("Не удалось начать регистрацию: бронирование не подтверждено");
+                _logger.Warn(nameof(StartRegistrationAsync), "Не удалось начать регистрацию: бронирование не подтверждено");
 
                 return RegistrationResult.Failure(
                     RegistrationError.BookingNotConfirmed);
@@ -55,7 +55,7 @@ namespace AirportPassengerCheckIn.Services.Registration
             var now = _timeProvider.GetUtcNow().UtcDateTime;
             if (!IsRegistrationWindowOpen(bookingPassenger.Booking.Flight.DepartureTime))
             {
-                _logger.Warn("Не удалось начать регистрацию: временное окно регистрации закрыто");
+                _logger.Warn(nameof(StartRegistrationAsync), "Не удалось начать регистрацию: временное окно регистрации закрыто");
 
                 return RegistrationResult.Failure(
                     RegistrationError.RegistrationWindowClosed);
@@ -63,7 +63,7 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (bookingPassenger.Registration != null)
             {
-                _logger.Warn("Не удалось начать регистрацию: регистрация уже существует");
+                _logger.Warn(nameof(StartRegistrationAsync), "Не удалось начать регистрацию: регистрация уже существует");
 
                 return RegistrationResult.Failure(
                     RegistrationError.RegistrationAlreadyExists);
@@ -87,7 +87,7 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             await _context.SaveChangesAsync();
 
-            _logger.Info("Регистрация успешно начата");
+            _logger.Info(nameof(StartRegistrationAsync), "Регистрация успешно начата");
 
             return RegistrationResult.Success();
         }
@@ -98,12 +98,13 @@ namespace AirportPassengerCheckIn.Services.Registration
             var bookingPassenger = await _context.BookingPassengers
                 .Include(bp => bp.Booking)
                     .ThenInclude(b => b.Flight)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .FirstOrDefaultAsync(bp => bp.Id == bookingPassengerId);
 
             if (bookingPassenger == null)
             {
-                _logger.Warn("Не удалось получить шаг для продолжения регистрации: пассажир не найден");
+                _logger.Warn(nameof(GetContinueStepAsync), 
+                    "Не удалось получить шаг для продолжения регистрации: пассажир не найден");
 
                 return ContinueOnlineRegistrationResult.Failure(
                     RegistrationError.NotFound);
@@ -115,7 +116,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (bookingPassenger.Booking.Status != BookingStatus.Confirmed)
             {
-                _logger.Warn("Не удалось получить шаг для продолжения регистрации: бронирование не подтверждено");
+                _logger.Warn(nameof(GetContinueStepAsync), 
+                    "Не удалось получить шаг для продолжения регистрации: бронирование не подтверждено");
 
                 return ContinueOnlineRegistrationResult.Failure(
                     RegistrationError.BookingNotConfirmed);
@@ -124,7 +126,8 @@ namespace AirportPassengerCheckIn.Services.Registration
             var now = _timeProvider.GetUtcNow().UtcDateTime;
             if (!IsRegistrationWindowOpen(bookingPassenger.Booking.Flight.DepartureTime))
             {
-                _logger.Warn("Не удалось получить шаг для продолжения регистрации: временное окно регистрации закрыто");
+                _logger.Warn(nameof(GetContinueStepAsync), 
+                    "Не удалось получить шаг для продолжения регистрации: временное окно регистрации закрыто");
 
                 return ContinueOnlineRegistrationResult.Failure(
                     RegistrationError.RegistrationWindowClosed);
@@ -132,7 +135,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (registration == null || registration.Status != RegistrationStatus.Active)
             {
-                _logger.Warn("Не удалось получить шаг для продолжения регистрации: регистрации не существует или она не активна");
+                _logger.Warn(nameof(GetContinueStepAsync), 
+                    "Не удалось получить шаг для продолжения регистрации: регистрации не существует или она не активна");
 
                 return ContinueOnlineRegistrationResult.Failure(
                     RegistrationError.RegistrationNotActive);
@@ -160,18 +164,21 @@ namespace AirportPassengerCheckIn.Services.Registration
 
                 await _context.SaveChangesAsync();
 
-                _logger.Info("Старая онлайн-регистрация удалена и создана новая");
+                _logger.Info(nameof(GetContinueStepAsync), 
+                    "Старая онлайн-регистрация удалена и создана новая");
 
             }
 
             else if (registration.Type != RegistrationType.Airport)
             {
-                _logger.Warn("Не удалось получить шаг для продолжения регистрации: неустановленный тип регистрации");
+                _logger.Warn(nameof(GetContinueStepAsync), 
+                    "Не удалось получить шаг для продолжения регистрации: неустановленный тип регистрации");
 
                 return ContinueOnlineRegistrationResult.Failure(
                     RegistrationError.InvalidRegistrationType);
             }
-            _logger.Info("Успешно получен шаг регистрации");
+            _logger.Info(nameof(GetContinueStepAsync), 
+                "Успешно получен шаг регистрации");
 
 
             if (registration.SeatId == null)
@@ -192,13 +199,14 @@ namespace AirportPassengerCheckIn.Services.Registration
                     .ThenInclude(b => b.Flight)
                         .ThenInclude(f => f.Aircraft)
                             .ThenInclude(a => a.Seats)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .FirstOrDefaultAsync(bp =>
                     bp.Id == bookingPassengerId);
 
             if (bookingPassenger == null)
             {
-                _logger.Warn("Не удалось получить свободные места: пассажир не найден");
+                _logger.Warn(nameof(GetAvailableSeatsAsync), 
+                    "Не удалось получить свободные места: пассажир не найден");
 
                 return AvailableSeatsResult.Failure(
                     RegistrationError.NotFound);
@@ -206,7 +214,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (bookingPassenger.Booking.Status != BookingStatus.Confirmed)
             {
-                _logger.Warn("Не удалось получить свободные места: бронирование не подтверждено");
+                _logger.Warn(nameof(GetAvailableSeatsAsync), 
+                    "Не удалось получить свободные места: бронирование не подтверждено");
 
                 return AvailableSeatsResult.Failure(
                     RegistrationError.BookingNotConfirmed);
@@ -215,7 +224,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (!IsRegistrationWindowOpen(bookingPassenger.Booking.Flight.DepartureTime))
             {
-                _logger.Warn("Не удалось получить свободные места: временное окно регистрации закрыто");
+                _logger.Warn(nameof(GetAvailableSeatsAsync), 
+                    "Не удалось получить свободные места: временное окно регистрации закрыто");
 
                 return AvailableSeatsResult.Failure(
                     RegistrationError.RegistrationWindowClosed);
@@ -226,7 +236,8 @@ namespace AirportPassengerCheckIn.Services.Registration
             if (registration == null ||
                 registration.Status != RegistrationStatus.Active)
             {
-                _logger.Warn("Не удалось получить свободные места: регистрации не существует или она не активна");
+                _logger.Warn(nameof(GetAvailableSeatsAsync), 
+                    "Не удалось получить свободные места: регистрации не существует или она не активна");
 
                 return AvailableSeatsResult.Failure(
                     RegistrationError.RegistrationNotActive);
@@ -254,7 +265,8 @@ namespace AirportPassengerCheckIn.Services.Registration
                 })
                 .ToList();
 
-            _logger.Info("Свободные места успешно получены");
+            _logger.Info(nameof(GetAvailableSeatsAsync), 
+                "Свободные места успешно получены");
 
             return AvailableSeatsResult.Success(seats);
         }
@@ -263,14 +275,15 @@ namespace AirportPassengerCheckIn.Services.Registration
             int bookingPassengerId, int selectedSeatId)
         {
             var bookingPassenger = await _context.BookingPassengers
-               .Include(bp => bp.Registration)
+               .Include(bp => bp.Registrations)
                .Include(bp => bp.Booking)
                    .ThenInclude(b => b.Flight)
                .FirstOrDefaultAsync(bp => bp.Id == bookingPassengerId);
 
             if (bookingPassenger == null)
             {
-                _logger.Warn("Не удалось выбрать место пассажиру: пассажир не найден");
+                _logger.Warn(nameof(SelectSeatAsync), 
+                    "Не удалось выбрать место пассажиру: пассажир не найден");
 
                 return RegistrationResult.Failure(
                     RegistrationError.NotFound);
@@ -280,7 +293,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (booking.Status != BookingStatus.Confirmed)
             {
-                _logger.Warn("Не удалось выбрать место пассажиру: бронь не подтверждена");
+                _logger.Warn(nameof(SelectSeatAsync), 
+                    "Не удалось выбрать место пассажиру: бронь не подтверждена");
 
                 return RegistrationResult.Failure(
                     RegistrationError.BookingNotConfirmed);
@@ -290,7 +304,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (!IsRegistrationWindowOpen(bookingPassenger.Booking.Flight.DepartureTime))
             {
-                _logger.Warn("Не удалось выбрать место пассажиру: временное окно регистрации закрыто");
+                _logger.Warn(nameof(SelectSeatAsync), 
+                    "Не удалось выбрать место пассажиру: временное окно регистрации закрыто");
 
                 return RegistrationResult.Failure(
                     RegistrationError.RegistrationWindowClosed);
@@ -299,7 +314,8 @@ namespace AirportPassengerCheckIn.Services.Registration
             var registration = bookingPassenger.Registration;
             if (registration == null || registration.Status != RegistrationStatus.Active)
             {
-                _logger.Warn("Не удалось выбрать место пассажиру: регистрации не существует или она не активна");
+                _logger.Warn(nameof(SelectSeatAsync), 
+                    "Не удалось выбрать место пассажиру: регистрации не существует или она не активна");
 
                 return RegistrationResult.Failure(
                     RegistrationError.RegistrationNotActive);
@@ -310,14 +326,16 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (seat == null)
             {
-                _logger.Warn("Не удалось выбрать место пассажиру: выбранного места не существует");
+                _logger.Warn(nameof(SelectSeatAsync), 
+                    "Не удалось выбрать место пассажиру: выбранного места не существует");
 
                 return RegistrationResult.Failure(
                     RegistrationError.SeatNotFound);
             }
             if (seat.AircraftId != flight.AircraftId)
             {
-                _logger.Warn("Не удалось выбрать место пассажиру: место привязано к другому самолету");
+                _logger.Warn(nameof(SelectSeatAsync), 
+                    "Не удалось выбрать место пассажиру: место привязано к другому самолету");
 
                 return RegistrationResult.Failure(
                     RegistrationError.SeatBelongsToAnotherAircraft);
@@ -325,7 +343,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (seat.Class != bookingPassenger.SeatClass)
             {
-                _logger.Warn("Не удалось выбрать место пассажиру: класс места не соответствует месту пассажира");
+                _logger.Warn(nameof(SelectSeatAsync), 
+                    "Не удалось выбрать место пассажиру: класс места не соответствует месту пассажира");
 
                 return RegistrationResult.Failure(
                     RegistrationError.DifferentSeatClasses);
@@ -341,7 +360,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (isOccupied)
             {
-                _logger.Warn("Не удалось выбрать место пассажиру: место уже занято");
+                _logger.Warn(nameof(SelectSeatAsync), 
+                    "Не удалось выбрать место пассажиру: место уже занято");
 
                 return RegistrationResult.Failure(
                     RegistrationError.SeatOccupied);
@@ -350,7 +370,8 @@ namespace AirportPassengerCheckIn.Services.Registration
             registration.SeatId = seat.Id;
             await _context.SaveChangesAsync();
 
-            _logger.Info("Место пассажира успешно выбрано");
+            _logger.Info(nameof(SelectSeatAsync), 
+                "Место пассажира успешно выбрано");
 
             return RegistrationResult.Success();
         }
@@ -361,14 +382,15 @@ namespace AirportPassengerCheckIn.Services.Registration
             var bookingPassenger = await _context.BookingPassengers
                 .Include(bp => bp.Booking)
                     .ThenInclude(b => b.Flight)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                     .ThenInclude(r => r!.Seat)
                 .Include(bp => bp.Passenger)
                 .FirstOrDefaultAsync(bp => bp.Id == bookingPassengerId);
 
             if (bookingPassenger == null)
             {
-                _logger.Warn("Не удалось завершить регистрацию: пассажир не найден");
+                _logger.Warn(nameof(FinishRegistrationAsync), 
+                    "Не удалось завершить регистрацию: пассажир не найден");
 
                 return RegistrationResult.Failure(
                     RegistrationError.NotFound);
@@ -376,7 +398,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (bookingPassenger.Booking.Status != BookingStatus.Confirmed)
             {
-                _logger.Warn("Не удалось завершить регистрацию: бронь не подтверждена");
+                _logger.Warn(nameof(FinishRegistrationAsync), 
+                    "Не удалось завершить регистрацию: бронь не подтверждена");
 
                 return RegistrationResult.Failure(
                     RegistrationError.BookingNotConfirmed);
@@ -387,7 +410,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (!IsRegistrationWindowOpen(bookingPassenger.Booking.Flight.DepartureTime))
             {
-                _logger.Warn("Не удалось завершить регистрацию: временное окно регистрации закрыто");
+                _logger.Warn(nameof(FinishRegistrationAsync), 
+                    "Не удалось завершить регистрацию: временное окно регистрации закрыто");
 
                 return RegistrationResult.Failure(
                     RegistrationError.RegistrationWindowClosed);
@@ -398,7 +422,8 @@ namespace AirportPassengerCheckIn.Services.Registration
             if (registration == null ||
                 registration.Status != RegistrationStatus.Active)
             {
-                _logger.Warn("Не удалось завершить регистрацию: регистрации не существует или она не активна");
+                _logger.Warn(nameof(FinishRegistrationAsync), 
+                    "Не удалось завершить регистрацию: регистрации не существует или она не активна");
 
                 return RegistrationResult.Failure(
                     RegistrationError.RegistrationNotActive);
@@ -406,7 +431,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (registration.SeatId == null)
             {
-                _logger.Warn("Не удалось завершить регистрацию: место не выбрано");
+                _logger.Warn(nameof(FinishRegistrationAsync), 
+                    "Не удалось завершить регистрацию: место не выбрано");
 
                 return RegistrationResult.Failure(
                     RegistrationError.SeatNotSelected);
@@ -415,7 +441,8 @@ namespace AirportPassengerCheckIn.Services.Registration
             if (registration.Seat == null ||
                 registration.Seat.AircraftId != flight.AircraftId)
             {
-                _logger.Warn("Не удалось завершить регистрацию: место привязано к другому самолету");
+                _logger.Warn(nameof(FinishRegistrationAsync), 
+                    "Не удалось завершить регистрацию: место привязано к другому самолету");
 
                 return RegistrationResult.Failure(
                     RegistrationError.SeatBelongsToAnotherAircraft);
@@ -430,7 +457,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (isOccupied)
             {
-                _logger.Warn("Не удалось завершить регистрацию: место уже занято");
+                _logger.Warn(nameof(FinishRegistrationAsync), 
+                    "Не удалось завершить регистрацию: место уже занято");
 
                 return RegistrationResult.Failure(
                     RegistrationError.SeatOccupied);
@@ -440,7 +468,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             await _context.SaveChangesAsync();
 
-            _logger.Info("Регистрация успешно завершена");
+            _logger.Info(nameof(FinishRegistrationAsync), 
+                "Регистрация успешно завершена");
 
             return RegistrationResult.Success();
         }
@@ -452,13 +481,14 @@ namespace AirportPassengerCheckIn.Services.Registration
             var bookingPassenger = await _context.BookingPassengers
                 .Include(bp => bp.Booking)
                     .ThenInclude(b => b.Flight)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                     .ThenInclude(r => r!.Baggages)
                 .FirstOrDefaultAsync(bp => bp.Id == bookingPassengerId);
 
             if (bookingPassenger == null)
             {
-                _logger.Warn("Не удалось добавить багаж: пассажир не найден");
+                _logger.Warn(nameof(AddBaggage), 
+                    "Не удалось добавить багаж: пассажир не найден");
 
                 return RegistrationResult.Failure(
                     RegistrationError.NotFound);
@@ -466,7 +496,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (bookingPassenger.Booking.Status != BookingStatus.Confirmed)
             {
-                _logger.Warn("Не удалось добавить багаж: бронирование не подтверждено");
+                _logger.Warn(nameof(AddBaggage), 
+                    "Не удалось добавить багаж: бронирование не подтверждено");
 
                 return RegistrationResult.Failure(
                     RegistrationError.BookingNotConfirmed);
@@ -479,7 +510,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (!IsRegistrationWindowOpen(flight.DepartureTime))
             {
-                _logger.Warn("Не удалось добавить багаж: временное окно регистрации закрыто");
+                _logger.Warn(nameof(AddBaggage), 
+                    "Не удалось добавить багаж: временное окно регистрации закрыто");
 
                 return RegistrationResult.Failure(
                     RegistrationError.RegistrationWindowClosed);
@@ -487,14 +519,16 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (registration == null)
             {
-                _logger.Warn("Не удалось добавить багаж: регистрации не существует");
+                _logger.Warn(nameof(AddBaggage), 
+                    "Не удалось добавить багаж: регистрации не существует");
 
                 return RegistrationResult.Failure(
                     RegistrationError.RegistrationNotExists);
             }
             if (registration.Status != RegistrationStatus.Finished)
             {
-                _logger.Warn("Не удалось добавить багаж: регистрация не завершена");
+                _logger.Warn(nameof(AddBaggage), 
+                    "Не удалось добавить багаж: регистрация не завершена");
 
                 return RegistrationResult.Failure(
                     RegistrationError.InvalidRegistrationType);
@@ -502,7 +536,8 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             if (bookingPassenger.CountPaidBaggages <= registration.Baggages.Count)
             {
-                _logger.Warn("Не удалось добавить багаж: превышено количество оплаченного багажа");
+                _logger.Warn(nameof(AddBaggage), 
+                    "Не удалось добавить багаж: превышено количество оплаченного багажа");
 
                 return RegistrationResult.Failure(
                     RegistrationError.InvalidPaidBaggagesCount);
@@ -511,7 +546,8 @@ namespace AirportPassengerCheckIn.Services.Registration
             if (model.Weight <= 0 ||
                 model.Weight > flight.MaxBaggageWeight)
             {
-                _logger.Warn("Не удалось добавить багаж: недопустимый вес баггажа");
+                _logger.Warn(nameof(AddBaggage), 
+                    "Не удалось добавить багаж: недопустимый вес баггажа");
 
                 return RegistrationResult.Failure(
                     RegistrationError.InvalifBaggageWeight);
@@ -528,11 +564,66 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             await _context.SaveChangesAsync();
 
-            _logger.Info("Багаж успешно добавлен");
+            _logger.Info(nameof(AddBaggage), 
+                "Багаж успешно добавлен");
             return RegistrationResult.Success();
         }
 
-        private bool IsRegistrationWindowOpen(DateTime departureTime)
+        public async Task<RegistrationResult> CancelRegistrationAsync(
+            int bookingPassengerId)
+        {
+            var bookingPassenger = await _context.BookingPassengers
+               .Include(bp => bp.Booking)
+                   .ThenInclude(b => b.Flight)
+               .Include(bp => bp.Registrations)
+               .FirstOrDefaultAsync(bp =>
+                   bp.Id == bookingPassengerId);
+
+            if (bookingPassenger == null)
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.NotFound);
+            }
+
+            if (bookingPassenger.Booking.Status != BookingStatus.Confirmed)
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.BookingNotConfirmed);
+            }
+
+
+            if (!IsRegistrationWindowOpen(bookingPassenger.Booking.Flight.DepartureTime))
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.RegistrationWindowClosed);
+            }
+
+            var registration = bookingPassenger.Registration;
+
+            if (registration == null)
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.NotFound);
+            }
+
+            if (registration.Status != RegistrationStatus.Active)
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.RegistrationNotActive);
+            }
+
+            registration.Status = RegistrationStatus.Canceled;
+
+            registration.CancellationDateTime =
+                _timeProvider.GetUtcNow().UtcDateTime;
+
+            registration.SeatId = null;
+            await _context.SaveChangesAsync();
+
+            return RegistrationResult.Success();
+        }
+
+        public bool IsRegistrationWindowOpen(DateTime departureTime)
         {
             var now = _timeProvider.GetUtcNow().UtcDateTime;
             if (departureTime <= now || departureTime > now.AddHours(24))

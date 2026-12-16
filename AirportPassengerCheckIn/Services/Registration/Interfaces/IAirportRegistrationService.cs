@@ -6,6 +6,7 @@ namespace AirportPassengerCheckIn.Services.Registration.Interfaces
 {
     public interface IAirportRegistrationService
     {
+        bool IsRegistrationWindowOpen(DateTime departureTime);
         Task<RegistrationResult> StartRegistrationAsync(
             string userId, int bookingPassengerId);
         Task<ContinueOnlineRegistrationResult> GetContinueStepAsync(
@@ -18,5 +19,7 @@ namespace AirportPassengerCheckIn.Services.Registration.Interfaces
             int bookingPassengerId);
         Task<RegistrationResult> AddBaggage(
             int bookingPassengerId, BaggageViewModel model);
+        Task<RegistrationResult> CancelRegistrationAsync(
+            int bookingPassengerId);
     }
 }

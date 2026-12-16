@@ -58,54 +58,46 @@ namespace AirportPassengerCheckIn.Controllers
 
             var now = DateTime.UtcNow;
 
-            var bookings = await _context.Bookings
-                .Where(b =>
-                    b.Status == BookingStatus.Confirmed &&
-                    b.Flight.DepartureTime > now &&
-                    b.BookingPassengers.Any(bp =>
-                        bp.Passenger.PassportNumber.ToUpper() == passportNumber))
-                .SelectMany(b => b.BookingPassengers
-                    .Where(bp =>
-                        bp.Passenger.PassportNumber.ToUpper() == passportNumber)
-                    .Select(bp => new AirportBookingItemViewModel
-                    {
-                        BookingPassengerId = bp.Id,
-                        BookingNumber = b.BookingNumber,
-                        FlightNumber = b.Flight.FlightNumber,
-                        DepartureAirport = b.Flight.DepartureAirport.CodeIATA,
-                        ArrivalAirport = b.Flight.ArrivalAirport.CodeIATA,
-                        DepartureTime = b.Flight.DepartureTime,
-                        DepartureTimeZoneId = b.Flight.DepartureAirport.TimeZoneId,
-
-                        PassengerName =
-                            bp.Passenger.LastName + " " +
-                            bp.Passenger.FirstName + " " +
-                            (bp.Passenger.MiddleName ?? ""),
-
-                        PassportNumber = bp.Passenger.PassportNumber,
-
-                        RegistrationStatus = bp.Registration == null
-                            ? null
-                            : bp.Registration.Status.ToString(),
-                        RegistrationType = bp.Registration == null
-                            ? null
-                            : bp.Registration.Type.ToString(),
-
-                        SeatNumber = bp.Registration == null ||
-                                     bp.Registration.Seat == null
-                            ? null
-                            : bp.Registration.Seat.SeatNumber,
-                        CountPaidBaggage = bp.CountPaidBaggages,
-                        RegisteredBaggageCount = bp.Registration == null ? 0 : bp.Registration.Baggages.Count()
-                    }))
-                .OrderBy(b => b.DepartureTime)
-                .ToListAsync();
+            var bookings = await (
+                from bp in _context.BookingPassengers
+                where bp.Booking.Status == BookingStatus.Confirmed
+                    && bp.Booking.Flight.DepartureTime > now
+                    && bp.Passenger.PassportNumber.ToUpper() == passportNumber
+                from registration in bp.Registrations
+                    .Where(r => r.Status != RegistrationStatus.Canceled)
+                    .DefaultIfEmpty()
+                orderby bp.Booking.Flight.DepartureTime
+                select new AirportBookingItemViewModel
+                {
+                    BookingPassengerId = bp.Id,
+                    BookingNumber = bp.Booking.BookingNumber,
+                    FlightNumber = bp.Booking.Flight.FlightNumber,
+                    DepartureAirport = bp.Booking.Flight.DepartureAirport.CodeIATA,
+                    ArrivalAirport = bp.Booking.Flight.ArrivalAirport.CodeIATA,
+                    DepartureTime = bp.Booking.Flight.DepartureTime,
+                    DepartureTimeZoneId = bp.Booking.Flight.DepartureAirport.TimeZoneId,
+                    PassengerName =
+                        bp.Passenger.LastName + " " +
+                        bp.Passenger.FirstName + " " +
+                        (bp.Passenger.MiddleName ?? ""),
+                    PassportNumber = bp.Passenger.PassportNumber,
+                    RegistrationStatus = registration == null ? null : registration.Status.ToString(),
+                    RegistrationType = registration == null ? null : registration.Type.ToString(),
+                    SeatNumber = registration == null || registration.Seat == null
+                        ? null
+                        : registration.Seat.SeatNumber,
+                    CountPaidBaggage = bp.CountPaidBaggages,
+                    RegisteredBaggageCount = registration == null ? 0 : registration.Baggages.Count()
+                }).ToListAsync();
 
             foreach (var booking in bookings)
             {
                 var departureUtc = DateTime.SpecifyKind(
                     booking.DepartureTime,
                     DateTimeKind.Utc);
+
+                booking.IsRegistrationWindowOpen =
+                    _registrationService.IsRegistrationWindowOpen(departureUtc);
 
                 if (!string.IsNullOrWhiteSpace(booking.DepartureTimeZoneId))
                 {
@@ -223,7 +215,7 @@ namespace AirportPassengerCheckIn.Controllers
                         .ThenInclude(f => f.Aircraft)
                             .ThenInclude(a => a.Seats)
                 .Include(bp => bp.Passenger)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .FirstOrDefaultAsync(bp => bp.Id == id);
 
             
@@ -339,7 +331,7 @@ namespace AirportPassengerCheckIn.Controllers
             .Include(bp => bp.Booking)
                 .ThenInclude(b => b.Flight)
                     .ThenInclude(f => f.ArrivalAirport)
-            .Include(bp => bp.Registration)
+            .Include(bp => bp.Registrations)
                 .ThenInclude(r => r!.Seat)
             .Include(bp => bp.Passenger)
             .FirstOrDefaultAsync(bp => bp.Id == id);
@@ -445,7 +437,7 @@ namespace AirportPassengerCheckIn.Controllers
                 .Include(bp => bp.Passenger)
                 .Include(bp => bp.Booking)
                     .ThenInclude(b => b.Flight)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                     .ThenInclude(r => r!.Baggages)
                 .FirstOrDefaultAsync(bp => bp.Id == id);
 

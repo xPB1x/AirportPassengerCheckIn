@@ -11,13 +11,13 @@ namespace AirportPassengerCheckIn.Logging
             _logger = LogManager.GetLogger(type);
         }
 
-        public void Info(string message)
+        public void Info(string method, string message)
         {
-            _logger.Info(message);
+            _logger.Info($"{method} - {message}");
         }
-        public void Warn(string message)
+        public void Warn(string method, string message)
         {
-            _logger.Warn(message);
+            _logger.Warn($"{method} - {message}");
         }
         public void Error(string message, Exception? exception)
         {

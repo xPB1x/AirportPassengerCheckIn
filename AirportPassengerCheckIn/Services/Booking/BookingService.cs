@@ -5,14 +5,14 @@ using AirportPassengerCheckIn.DTOs.Bookings;
 using AirportPassengerCheckIn.Models;
 
 
-namespace AirportPassengerCheckIn.Services
+namespace AirportPassengerCheckIn.Services.Booking
 {
     public class BookingService
     {
         private readonly ApplicationDbContext _context;
-        private readonly BookingNumberGenerator _numberGenerator;
+        private readonly BookingNumberService _numberGenerator;
         public BookingService(ApplicationDbContext context,
-                              BookingNumberGenerator generator)
+                              BookingNumberService generator)
         {
             _context = context;
             _numberGenerator = generator;
@@ -63,7 +63,7 @@ namespace AirportPassengerCheckIn.Services
                 throw new InvalidOperationException("Not enough available seats");
             }
 
-            var booking = new Booking
+            var booking = new Models.Booking
             {
                 UserId = userId,
                 BookingNumber = await _numberGenerator.GenerateAsync(),
@@ -134,7 +134,7 @@ namespace AirportPassengerCheckIn.Services
         {
             var booking = await _context.Bookings
                 .Include(b => b.BookingPassengers)
-                    .ThenInclude(bp => bp.Registration)
+                    .ThenInclude(bp => bp.Registrations)
                 .FirstOrDefaultAsync(b => b.BookingNumber == bookingNumber &&
                     (canManageAll || b.UserId == userId));
 
@@ -143,7 +143,6 @@ namespace AirportPassengerCheckIn.Services
                 return false;
             }
 
-            booking.Status = BookingStatus.Cancelled;
 
             foreach(var bookingPassenger in booking.BookingPassengers)
             {
@@ -153,10 +152,16 @@ namespace AirportPassengerCheckIn.Services
                 {
                     continue;
                 }
+                if (registration.Status == RegistrationStatus.Finished)
+                {
+                    return false;
+                }
 
                 registration.Status = RegistrationStatus.Canceled;
                 registration.CancellationDateTime = DateTime.UtcNow;
             }
+            booking.Status = BookingStatus.Cancelled;
+
             await _context.SaveChangesAsync();
 
             return true;

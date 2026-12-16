@@ -48,7 +48,7 @@ namespace AirportPassengerCheckIn.Controllers
                 .Include(b => b.BookingPassengers)
                     .ThenInclude(bp => bp.Passenger)
                 .Include(b => b.BookingPassengers)
-                    .ThenInclude(bp => bp.Registration)
+                    .ThenInclude(bp => bp.Registrations)
                 .OrderBy(b => b.Flight.DepartureTime)
                 .ToListAsync();
 
@@ -135,7 +135,7 @@ namespace AirportPassengerCheckIn.Controllers
                     .ThenInclude(b => b.Flight)
                         .ThenInclude(f => f.ArrivalAirport)
                 .Include(bp => bp.Passenger)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .FirstOrDefaultAsync(bp => bp.Booking.UserId == userId && bp.Id == id);
 
             var booking = bookingPassenger!.Booking;
@@ -237,7 +237,7 @@ namespace AirportPassengerCheckIn.Controllers
                         .ThenInclude(f => f.Aircraft)
                             .ThenInclude(a => a.Seats)
                 .Include(bp => bp.Passenger)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .FirstOrDefaultAsync(bp =>
                     bp.Id == id &&
                     bp.Booking.UserId == userId);
@@ -353,7 +353,7 @@ namespace AirportPassengerCheckIn.Controllers
                     .ThenInclude(b => b.Flight)
                         .ThenInclude(f => f.Aircraft)
                 .Include(bp => bp.Passenger)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                     .ThenInclude(r => r!.Seat)
                 .FirstOrDefaultAsync(bp =>
                     bp.Id == id &&

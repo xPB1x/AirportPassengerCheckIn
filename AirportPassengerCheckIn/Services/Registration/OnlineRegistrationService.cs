@@ -32,7 +32,7 @@ namespace AirportPassengerCheckIn.Services.Registration
             var bookingPassenger = await _context.BookingPassengers
                 .Include(bp => bp.Booking)
                     .ThenInclude(b => b.Flight)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .FirstOrDefaultAsync(bp =>
                     bp.Id == bookingPassengerId &&
                     bp.Booking.UserId == userId);
@@ -79,7 +79,7 @@ namespace AirportPassengerCheckIn.Services.Registration
             var bookingPassenger = await _context.BookingPassengers
                 .Include(bp => bp.Booking)
                     .ThenInclude(b => b.Flight)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .FirstOrDefaultAsync(bp =>
                     bp.Id == bookingPassengerId &&
                     bp.Booking.UserId == userId);
@@ -131,7 +131,7 @@ namespace AirportPassengerCheckIn.Services.Registration
             var bookingPassenger = await _context.BookingPassengers
                 .Include(bp => bp.Booking)
                     .ThenInclude(b => b.Flight)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .FirstOrDefaultAsync(bp =>
                     bp.Id == bookingPassengerId &&
                     bp.Booking.UserId == userId);
@@ -185,7 +185,7 @@ namespace AirportPassengerCheckIn.Services.Registration
                     .ThenInclude(b => b.Flight)
                         .ThenInclude(f => f.Aircraft)
                             .ThenInclude(a => a.Seats)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .FirstOrDefaultAsync(bp =>
                     bp.Id == bookingPassengerId &&
                     bp.Booking.UserId == userId);
@@ -251,7 +251,7 @@ namespace AirportPassengerCheckIn.Services.Registration
             string userId, int bookingPassengerId, int selectedSeatId)
         {
             var bookingPassenger = await _context.BookingPassengers
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                 .Include(bp => bp.Booking)
                     .ThenInclude(b => b.Flight)
                 .FirstOrDefaultAsync(bp => bp.Id == bookingPassengerId && bp.Booking.UserId == userId);
@@ -331,7 +331,7 @@ namespace AirportPassengerCheckIn.Services.Registration
             var bookingPassenger = await _context.BookingPassengers
                 .Include(bp => bp.Booking)
                     .ThenInclude(b => b.Flight)
-                .Include(bp => bp.Registration)
+                .Include(bp => bp.Registrations)
                     .ThenInclude(r => r!.Seat)
                 .FirstOrDefaultAsync(bp =>
                     bp.Id == bookingPassengerId &&
@@ -401,6 +401,67 @@ namespace AirportPassengerCheckIn.Services.Registration
 
             registration.Status = RegistrationStatus.Finished;
 
+            await _context.SaveChangesAsync();
+
+            return RegistrationResult.Success();
+        }
+        public async Task<RegistrationResult> CancelRegistrationAsync(
+            string userId,
+            int bookingPassengerId)
+        {
+            var bookingPassenger = await _context.BookingPassengers
+               .Include(bp => bp.Booking)
+                   .ThenInclude(b => b.Flight)
+               .Include(bp => bp.Registrations)
+               .FirstOrDefaultAsync(bp =>
+                   bp.Id == bookingPassengerId &&
+                   bp.Booking.UserId == userId);
+
+            if (bookingPassenger == null)
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.NotFound);
+            }
+
+            if (bookingPassenger.Booking.Status != BookingStatus.Confirmed)
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.BookingNotConfirmed);
+            }
+
+
+            if (!IsRegistrationWindowOpen(bookingPassenger.Booking.Flight.DepartureTime))
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.RegistrationWindowClosed);
+            }
+
+            var registration = bookingPassenger.Registration;
+
+            if (registration == null)
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.NotFound);
+            }
+
+            if (registration.Type != RegistrationType.Online)
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.InvalidRegistrationType);
+            }
+
+            if (registration.Status != RegistrationStatus.Active)
+            {
+                return RegistrationResult.Failure(
+                    RegistrationError.RegistrationNotActive);
+            }
+
+            registration.Status = RegistrationStatus.Canceled;
+
+            registration.CancellationDateTime =
+                _timeProvider.GetUtcNow().UtcDateTime;
+
+            registration.SeatId = null;
             await _context.SaveChangesAsync();
 
             return RegistrationResult.Success();
