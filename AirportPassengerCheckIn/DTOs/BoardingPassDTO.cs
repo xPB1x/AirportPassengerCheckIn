@@ -1,15 +1,20 @@
-﻿namespace AirportPassengerCheckIn.DTOs
+using AirportPassengerCheckIn.Models.Enums;
+
+namespace AirportPassengerCheckIn.DTOs
 {
     public class BoardingPassDTO
     {
-        public String PassengerName { get; set; } = String.Empty;
-        public String BookingNumber { get; set; } = String.Empty;
-        public String FlightNumber { get; set; } = String.Empty;
-        public String SeatNumber { get; set; } = String.Empty;
-        public String DepartureAirport { get; set; } = String.Empty;
-        public String ArrivalAirport { get; set; } = String.Empty;
+        public string PassengerName { get; set; } = string.Empty;
+        public string BookingNumber { get; set; } = string.Empty;
+        public string FlightNumber { get; set; } = string.Empty;
+        public string SeatNumber { get; set; } = string.Empty;
+        public string DepartureAirport { get; set; } = string.Empty;
+        public string ArrivalAirport { get; set; } = string.Empty;
+        public string DepartureCity { get; set; } = string.Empty;
+        public string ArrivalCity { get; set; } = string.Empty;
+        public SeatClass SeatClass { get; set; }
+        public RegistrationType RegistrationType { get; set; }
         public DateTime DepartureTime { get; set; }
         public DateTime RegistrationTime { get; set; }
-
     }
 }

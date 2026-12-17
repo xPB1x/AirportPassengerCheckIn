@@ -89,7 +89,15 @@
                                     }
                                 </div>
 
-                                @if (passenger.CanRegister)
+                                @if (passenger.IsRegistrationFinished)
+                                {
+                                    <a asp-controller="BoardingPass" asp-action="Download"
+                                       asp-route-id="@passenger.BookingPassengerId"
+                                       class="btn btn-success btn-sm">
+                                        Скачать посадочный талон
+                                    </a>
+                                }
+                                else if (passenger.CanRegister)
                                 {
                                     <a asp-action="StartOnline"
                                        asp-route-id="@passenger.BookingPassengerId"

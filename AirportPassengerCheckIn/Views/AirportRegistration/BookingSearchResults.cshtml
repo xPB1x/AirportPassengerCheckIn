@@ -123,6 +123,14 @@
                             </dd>
                         }
                     </dl>
+                    @if (booking.RegistrationStatus == "Finished" && !string.IsNullOrEmpty(booking.SeatNumber))
+                    {
+                        <a asp-controller="BoardingPass" asp-action="Download"
+                           asp-route-id="@booking.BookingPassengerId"
+                           class="btn btn-primary">
+                            Скачать посадочный талон
+                        </a>
+                    }
                     @if (!booking.IsRegistrationWindowOpen)
                     {
                         <span class="text-secondary">

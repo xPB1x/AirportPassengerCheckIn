@@ -10,6 +10,8 @@ using AirportPassengerCheckIn.Services.Registration;
 using log4net.Config;
 using AirportPassengerCheckIn.Logging;
 using AirportPassengerCheckIn.Services.Booking;
+using AirportPassengerCheckIn.Services.BoardingPass;
+using AirportPassengerCheckIn.Services.BoardingPass.Interfaces;
 
 namespace AirportPassengerCheckIn
 {
@@ -38,6 +40,9 @@ namespace AirportPassengerCheckIn
             builder.Services.AddSwaggerGen();
 
             builder.Services.AddSingleton(TimeProvider.System);
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+            builder.Services.AddScoped<IBoardingPassService, BoardingPassService>();
+            builder.Services.AddSingleton<IBoardingPassGenerator, BoardingPassGenerator>();
 
             builder.Services.AddScoped<BookingNumberService>();
             builder.Services.AddScoped<BookingService>();
