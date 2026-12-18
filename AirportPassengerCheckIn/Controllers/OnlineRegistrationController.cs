@@ -86,10 +86,9 @@ namespace AirportPassengerCheckIn.Controllers
                     Passengers = b.BookingPassengers.Select(bp =>
                     {
                         var registration = bp.Registration;
-                        bool canRegister =
+                        bool windowOpen =
                             b.Flight.DepartureTime > now &&
-                            b.Flight.DepartureTime <= now.AddHours(24) &&
-                            registration == null;
+                            b.Flight.DepartureTime <= now.AddHours(24);
 
                         return new OnlineBookingPassengerViewModel
                         {
@@ -99,7 +98,10 @@ namespace AirportPassengerCheckIn.Controllers
                                 $"{bp.Passenger.FirstName} " +
                                 $"{bp.Passenger.MiddleName}",
                             RegistrationStatus = registration?.Status,
-                            CanRegister = canRegister,
+                            CanRegister = windowOpen && registration == null,
+                            ActiveOnlineRegistrationId = windowOpen &&
+                                registration is { Status: RegistrationStatus.Active, Type: RegistrationType.Online }
+                                ? registration.Id : null,
                             HasActiveRegistration = registration?.Status == RegistrationStatus.Active,
                             IsRegistrationFinished = registration?.Status == RegistrationStatus.Finished
                         };
@@ -318,9 +320,11 @@ namespace AirportPassengerCheckIn.Controllers
             if (result.Error == RegistrationError.NotFound)
                 return NotFound();
 
-            if (result.Error == RegistrationError.SeatOccupied)
+            if (result.Error is RegistrationError.SeatOccupied or RegistrationError.DifferentSeatClasses)
             {
-                TempData["ErrorMessage"] = "This seat has been occupied";
+                TempData["ErrorMessage"] = result.Error == RegistrationError.DifferentSeatClasses
+                    ? "Выбранное место не соответствует классу обслуживания в бронировании. Выберите другое место."
+                    : "Это место уже занято. Выберите другое место.";
 
                 return RedirectToAction(
                     nameof(SelectSeat),
@@ -371,6 +375,7 @@ namespace AirportPassengerCheckIn.Controllers
 
             if (booking.Status != BookingStatus.Confirmed ||
                 registration == null ||
+                registration.Type != RegistrationType.Online ||
                 registration.Status != RegistrationStatus.Active ||
                 registration.SeatId == null ||
                 flight.DepartureTime <= now ||
@@ -388,6 +393,7 @@ namespace AirportPassengerCheckIn.Controllers
 
             var model = new ConfirmViewModel
             {
+                RegistrationId = registration.Id,
                 BookingPassengerId = bookingPassenger.Id,
                 BookingNumber = booking.BookingNumber,
                 FlightNumber = flight.FlightNumber,
@@ -411,6 +417,25 @@ namespace AirportPassengerCheckIn.Controllers
             };
 
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelRegistration(int bookingPassengerId, int registrationId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+                return Forbid();
+
+            var result = await _registrationService.CancelRegistrationAsync(userId, bookingPassengerId, registrationId);
+            if (result.Succeeded)
+                TempData["SuccessMessage"] = "Регистрация отменена. Бронирование сохранено.";
+            else
+                TempData["ErrorMessage"] = result.Error == RegistrationError.RegistrationWindowClosed
+                    ? "Отмена недоступна вне времени регистрации на рейс."
+                    : "Эту регистрацию уже нельзя отменить. Проверьте её статус.";
+
+            return RedirectToAction(nameof(OnlineBookings));
         }
 
         [HttpPost]

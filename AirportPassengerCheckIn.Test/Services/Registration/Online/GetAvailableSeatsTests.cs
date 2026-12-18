@@ -9,10 +9,10 @@ namespace AirportPassengerCheckIn.Test.Services.Registration.Online;
 internal class GetAvailableSeatsTests : RegistrationTestBase
 {
     [Test]
-    public async Task ReturnsOnlySeatsOfAssignedAircraft()
+    public async Task ReturnsOnlyBookedClassOnAssignedAircraft()
     {
         var economy = await CreateSeat();
-        var business = await CreateSeat("1A", SeatClass.Business);
+        await CreateSeat("1A", SeatClass.Business);
         var other = await TestDataFactory.CreateAircraftAsync(Db, Flight.Aircraft.AircraftType, "TEST-002");
         await TestDataFactory.CreateSeatAsync(Db, other, "3A");
         await CreateRegistration();
@@ -20,7 +20,7 @@ internal class GetAvailableSeatsTests : RegistrationTestBase
         var result = await CreateOnlineService().GetAvailableSeatsAsync(UserId, Passenger.Id);
 
         Assert.That(result.Succeeded, Is.True);
-        Assert.That(result.Seats.Select(s => s.Id), Is.EquivalentTo(new[] { economy.Id, business.Id }));
+        Assert.That(result.Seats.Select(s => s.Id), Is.EquivalentTo(new[] { economy.Id }));
         Assert.That(result.Seats.All(s => !s.IsOccupied), Is.True);
     }
 

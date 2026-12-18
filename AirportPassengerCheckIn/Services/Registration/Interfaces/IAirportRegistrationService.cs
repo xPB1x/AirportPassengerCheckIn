@@ -20,6 +20,6 @@ namespace AirportPassengerCheckIn.Services.Registration.Interfaces
         Task<RegistrationResult> AddBaggage(
             int bookingPassengerId, BaggageViewModel model);
         Task<RegistrationResult> CancelRegistrationAsync(
-            int bookingPassengerId);
+            int bookingPassengerId, int registrationId);
     }
 }

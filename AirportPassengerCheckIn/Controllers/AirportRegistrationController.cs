@@ -70,6 +70,7 @@ namespace AirportPassengerCheckIn.Controllers
                 select new AirportBookingItemViewModel
                 {
                     BookingPassengerId = bp.Id,
+                    RegistrationId = registration == null ? null : registration.Id,
                     BookingNumber = bp.Booking.BookingNumber,
                     FlightNumber = bp.Booking.Flight.FlightNumber,
                     DepartureAirport = bp.Booking.Flight.DepartureAirport.CodeIATA,
@@ -294,9 +295,11 @@ namespace AirportPassengerCheckIn.Controllers
             if (result.Error == RegistrationError.NotFound)
                 return NotFound();
 
-            if (result.Error == RegistrationError.SeatOccupied)
+            if (result.Error is RegistrationError.SeatOccupied or RegistrationError.DifferentSeatClasses)
             {
-                TempData["ErrorMessage"] = "This seat has been occupied";
+                TempData["ErrorMessage"] = result.Error == RegistrationError.DifferentSeatClasses
+                    ? "Выбранное место не соответствует классу обслуживания в бронировании. Выберите другое место."
+                    : "Это место уже занято. Выберите другое место.";
 
                 return RedirectToAction(
                     nameof(SelectSeat),
@@ -368,6 +371,7 @@ namespace AirportPassengerCheckIn.Controllers
 
             var model = new ConfirmViewModel
             {
+                RegistrationId = registration.Id,
                 BookingPassengerId = bookingPassenger.Id,
                 BookingNumber = booking.BookingNumber,
 
@@ -392,6 +396,29 @@ namespace AirportPassengerCheckIn.Controllers
             };
 
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelRegistration(int bookingPassengerId, int registrationId)
+        {
+            var passport = await _context.BookingPassengers
+                .Where(bp => bp.Id == bookingPassengerId)
+                .Select(bp => bp.Passenger.PassportNumber)
+                .FirstOrDefaultAsync();
+            if (passport == null)
+                return NotFound();
+
+            var result = await _registrationService.CancelRegistrationAsync(bookingPassengerId, registrationId);
+            TempData["SearchPassport"] = passport;
+            if (result.Succeeded)
+                TempData["SuccessMessage"] = "Регистрация отменена. Бронирование сохранено.";
+            else
+                TempData["ErrorMessage"] = result.Error == RegistrationError.RegistrationWindowClosed
+                    ? "Отмена недоступна вне времени регистрации на рейс."
+                    : "Эту регистрацию уже нельзя отменить. Проверьте её статус.";
+
+            return RedirectToAction(nameof(BookingSearch));
         }
 
         [HttpPost]

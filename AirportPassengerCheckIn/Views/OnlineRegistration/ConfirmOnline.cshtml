@@ -46,7 +46,7 @@
         </div>
     </div>
 
-    <div class="mt-4 d-flex gap-2">
+    <div class="mt-4 d-flex flex-wrap gap-2">
         <form asp-action="FinishOnline" method="post">
             @Html.AntiForgeryToken()
 
@@ -64,5 +64,6 @@
            class="btn btn-secondary">
             Вернуться к выбору места
         </a>
+        <partial name="_CancelRegistration" model="(Model.BookingPassengerId, Model.RegistrationId)" />
     </div>
 </div>

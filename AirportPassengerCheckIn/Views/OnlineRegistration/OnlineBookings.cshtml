@@ -105,13 +105,16 @@
                                         Зарегистрироваться
                                     </a>
                                 }
-                                else if (passenger.HasActiveRegistration)
+                                else if (passenger.ActiveOnlineRegistrationId is int registrationId)
                                 {
-                                    <a asp-action="ContinueOnline"
-                                       asp-route-id="@passenger.BookingPassengerId"
-                                       class="btn btn-primary btn-sm">
-                                        Продолжить регистрацию
-                                    </a>
+                                    <div class="d-flex flex-wrap gap-2 mt-2">
+                                        <a asp-action="ContinueOnline"
+                                           asp-route-id="@passenger.BookingPassengerId"
+                                           class="btn btn-primary">
+                                            Продолжить регистрацию
+                                        </a>
+                                        <partial name="_CancelRegistration" model="(passenger.BookingPassengerId, registrationId)" />
+                                    </div>
                                 }
                             </div>
                         </div>

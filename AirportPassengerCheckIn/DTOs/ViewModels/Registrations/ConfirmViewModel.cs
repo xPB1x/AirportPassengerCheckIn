@@ -3,6 +3,7 @@
     public class ConfirmViewModel
     {
         public int BookingPassengerId { get; set; }
+        public int RegistrationId { get; set; }
         public string BookingNumber { get; set; } = string.Empty;
         public string FlightNumber { get; set; } = string.Empty;
         public string PassengerName { get; set; } = string.Empty;

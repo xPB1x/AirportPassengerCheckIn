@@ -235,6 +235,7 @@ namespace AirportPassengerCheckIn.Services.Registration
                 .ToListAsync();
 
             var seats = bookingPassenger.Booking.Flight.Aircraft.Seats
+                .Where(seat => seat.Class == bookingPassenger.SeatClass)
                 .Select(seat => new AvailableSeat
                 {
                     Id = seat.Id,
@@ -407,9 +408,10 @@ namespace AirportPassengerCheckIn.Services.Registration
         }
         public async Task<RegistrationResult> CancelRegistrationAsync(
             string userId,
-            int bookingPassengerId)
+            int bookingPassengerId, int registrationId)
         {
             var bookingPassenger = await _context.BookingPassengers
+               .AsNoTracking()
                .Include(bp => bp.Booking)
                    .ThenInclude(b => b.Flight)
                .Include(bp => bp.Registrations)
@@ -456,15 +458,11 @@ namespace AirportPassengerCheckIn.Services.Registration
                     RegistrationError.RegistrationNotActive);
             }
 
-            registration.Status = RegistrationStatus.Canceled;
+            if (registration.Id != registrationId)
+                return RegistrationResult.Failure(RegistrationError.RegistrationNotActive);
 
-            registration.CancellationDateTime =
-                _timeProvider.GetUtcNow().UtcDateTime;
-
-            registration.SeatId = null;
-            await _context.SaveChangesAsync();
-
-            return RegistrationResult.Success();
+            return await RegistrationCancellation.CancelActiveAsync(
+                _context, registrationId, _timeProvider.GetUtcNow().UtcDateTime);
         }
 
         private bool IsRegistrationWindowOpen(DateTime departureTime)

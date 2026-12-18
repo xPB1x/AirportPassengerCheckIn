@@ -52,23 +52,18 @@
         Проверьте правильность данных перед завершением регистрации.
     </div>
 
-    <form asp-action="Finish" method="post">
-        @Html.AntiForgeryToken()
-
-        <input type="hidden"
-               name="bookingPassengerId"
-               value="@Model.BookingPassengerId" />
-
-        <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <form asp-action="Finish" method="post">
+            <input type="hidden" name="bookingPassengerId" value="@Model.BookingPassengerId" />
             <button type="submit" class="btn btn-success">
                 Завершить регистрацию
             </button>
-
-            <a asp-action="SelectSeat"
-               asp-route-id="@Model.BookingPassengerId"
-               class="btn btn-secondary">
-                Изменить место
-            </a>
-        </div>
-    </form>
+        </form>
+        <a asp-action="SelectSeat"
+           asp-route-id="@Model.BookingPassengerId"
+           class="btn btn-secondary">
+            Изменить место
+        </a>
+        <partial name="_CancelRegistration" model="(Model.BookingPassengerId, Model.RegistrationId)" />
+    </div>
 </div>

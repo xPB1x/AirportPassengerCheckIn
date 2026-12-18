@@ -148,13 +148,16 @@
                             <button type="submit" class="btn btn-primary">Начать регистрацию</button>
                         </form>
                     }
-                    else if (booking.RegistrationStatus == "Active")
+                    else if (booking.RegistrationStatus == "Active" && booking.RegistrationId is int registrationId)
                     {
-                        <a asp-action="ContinueAirport"
-                            asp-route-id="@booking.BookingPassengerId"
-                            class="btn btn-primary">
-                            Продолжить регистрацию
-                        </a>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a asp-action="ContinueAirport"
+                               asp-route-id="@booking.BookingPassengerId"
+                               class="btn btn-primary">
+                                Продолжить регистрацию
+                            </a>
+                            <partial name="_CancelRegistration" model="(booking.BookingPassengerId, registrationId)" />
+                        </div>
                     }
                     else if (booking.RegistrationStatus == "Finished" &&
                         booking.CountPaidBaggage > booking.RegisteredBaggageCount)

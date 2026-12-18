@@ -14,7 +14,7 @@ internal class CancelRegistrationTests : RegistrationTestBase
     {
         var registration = await CreateRegistration(hasSeat ? await CreateSeat() : null);
 
-        var result = await CreateOnlineService().CancelRegistrationAsync(UserId, Passenger.Id);
+        var result = await CreateOnlineService().CancelRegistrationAsync(UserId, Passenger.Id, registration.Id);
 
         var saved = await ReadRegistration(registration.Id);
         Assert.That(result.Succeeded, Is.True);
@@ -62,7 +62,7 @@ internal class CancelRegistrationTests : RegistrationTestBase
     private async Task CheckRejected(Models.Registration registration, RegistrationError expected,
         string? userId = null)
     {
-        var result = await CreateOnlineService().CancelRegistrationAsync(userId ?? UserId, Passenger.Id);
+        var result = await CreateOnlineService().CancelRegistrationAsync(userId ?? UserId, Passenger.Id, registration.Id);
 
         Assert.That(result.Error, Is.EqualTo(expected));
         var saved = await ReadRegistration(registration.Id);

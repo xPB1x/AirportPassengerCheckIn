@@ -1,0 +1,10 @@
+@model (int BookingPassengerId, int RegistrationId)
+
+<form asp-action="CancelRegistration" method="post"
+      onsubmit="return confirm('Отменить регистрацию? Бронирование сохранится, а выбранное место освободится.');">
+    <input type="hidden" name="bookingPassengerId" value="@Model.BookingPassengerId" />
+    <input type="hidden" name="registrationId" value="@Model.RegistrationId" />
+    <button type="submit" class="btn btn-outline-danger">
+        Отменить регистрацию
+    </button>
+</form>

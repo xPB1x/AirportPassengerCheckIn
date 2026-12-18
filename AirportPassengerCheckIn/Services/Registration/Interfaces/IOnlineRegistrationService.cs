@@ -23,6 +23,6 @@ namespace AirportPassengerCheckIn.Services.Registration.Interfaces
         Task<RegistrationResult> FinishRegistrationAsync(
             string userId, int bookingPassengerId);
         Task<RegistrationResult> CancelRegistrationAsync(
-            string userId, int bookingPassengerId);
+            string userId, int bookingPassengerId, int registrationId);
     }
 }

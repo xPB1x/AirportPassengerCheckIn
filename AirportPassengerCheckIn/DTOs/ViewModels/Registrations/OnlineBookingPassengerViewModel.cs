@@ -5,6 +5,7 @@ namespace AirportPassengerCheckIn.DTOs.ViewModels
     public class OnlineBookingPassengerViewModel
     {
         public int BookingPassengerId { get; set; }
+        public int? ActiveOnlineRegistrationId { get; set; }
 
         public string FullName { get; set; } = string.Empty;
 
