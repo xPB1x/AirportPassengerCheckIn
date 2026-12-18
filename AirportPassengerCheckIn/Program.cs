@@ -79,14 +79,30 @@ namespace AirportPassengerCheckIn
                 var services = scope.ServiceProvider;
 
                 var context = services.GetRequiredService<ApplicationDbContext>();
-                var bookingNumberService = services.GetRequiredService<BookingNumberService>();
 
                 var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
                 var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
                 var configuration = services.GetRequiredService<IConfiguration>();
 
-                await DbInitializer.InitializeAsync(context, bookingNumberService);
                 await IdentityInitializer.InitializeAsync(roleManager, userManager, configuration);
+                if (app.Environment.IsDevelopment())
+                {
+                    await DbInitializer.InitializeAsync(context);
+                    var email = configuration["Demo:PassengerEmail"];
+                    if (!string.IsNullOrWhiteSpace(email))
+                    {
+                        var user = await userManager.FindByEmailAsync(email.Trim());
+                        if (user != null && await userManager.IsInRoleAsync(user, "Passenger"))
+                        {
+                            var bookingService = services.GetRequiredService<BookingService>();
+                            await DbInitializer.InitializeBookingsAsync(context, bookingService, user.Id, app.Logger);
+                        }
+                        else
+                        {
+                            app.Logger.LogWarning("Для Demo:PassengerEmail не найден пользователь с ролью Passenger.");
+                        }
+                    }
+                }
             }
 
             app.UseHttpsRedirection();

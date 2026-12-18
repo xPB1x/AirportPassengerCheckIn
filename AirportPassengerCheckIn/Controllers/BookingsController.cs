@@ -5,6 +5,7 @@ using AirportPassengerCheckIn.DTOs;
 using Microsoft.EntityFrameworkCore;
 using AirportPassengerCheckIn.DTOs.Bookings;
 using System.Security.Claims;
+using AirportPassengerCheckIn.Models.Enums;
 using AirportPassengerCheckIn.Services.Booking;
 
 namespace AirportPassengerCheckIn.Controllers
@@ -36,48 +37,9 @@ namespace AirportPassengerCheckIn.Controllers
                 bookingQuery = bookingQuery.Where(b => b.UserId == userId);
             }
 
-            var booking = await bookingQuery
-                .Include(b => b.Flight)
-                    .ThenInclude(f => f.DepartureAirport)
-                .Include(b => b.Flight)
-                    .ThenInclude(f => f.ArrivalAirport)
-                .Include(b => b.Flight)
-                    .ThenInclude(f => f.Aircraft)
-                        .ThenInclude(a => a.AircraftType)
-                .Include(b => b.BookingPassengers)
-                    .ThenInclude(bp => bp.Passenger)
-                .Include(b => b.BookingPassengers)
-                    .ThenInclude(bp => bp.Registration)
-                        .ThenInclude(r => r!.Seat)
-                .Where(b => b.BookingNumber == bookingNumber)
-                .Select(b => new BookingDTO
-                {
-                    BookingNumber = b.BookingNumber,
-                    Status = b.Status.ToString(),
-                    CreatedAt = b.CreatedAt,
-                    Flight = new FlightDTO
-                    {
-                        Id = b.Flight.Id,
-                        FlightNumber = b.Flight.FlightNumber,
-                        DepartureTime = b.Flight.DepartureTime,
-                        ArrivalTime = b.Flight.ArrivalTime,
-                        DepartureAirport = b.Flight.DepartureAirport.CodeIATA,
-                        ArrivalAirport = b.Flight.ArrivalAirport.CodeIATA,
-                        AircraftNumber = b.Flight.Aircraft.AircraftNumber,
-                        AircraftCompany = b.Flight.Aircraft.AircraftType.Company,
-                        AircraftModel = b.Flight.Aircraft.AircraftType.Model
-                    },
-                    Passengers = b.BookingPassengers.Select(bp => new BookingPassengerDTO
-                    {
-                        FirstName = bp.Passenger.FirstName,
-                        LastName = bp.Passenger.LastName,
-                        MiddleName = bp.Passenger.MiddleName,
-                        PassportNumber = bp.Passenger.PassportNumber,
-                        RegistrationStatus = bp.Registration != null ? bp.Registration.Status.ToString() : null,
-                        SeatNumber = bp.Registration == null ? null : 
-                                        bp.Registration.Seat == null ? null : bp.Registration.Seat.SeatNumber
-                    }).ToList()
-                }).FirstOrDefaultAsync();
+            var booking = await SelectBookings(bookingQuery.Where(b => b.BookingNumber == bookingNumber))
+                .FirstOrDefaultAsync();
+
             if (booking == null)
             {
                 return NotFound();
@@ -89,15 +51,21 @@ namespace AirportPassengerCheckIn.Controllers
         [Authorize(Roles = "AirportEmployee,Admin")]
         public async Task<ActionResult<ICollection<BookingDTO>>> GetByPassengerPassport(string passportNumber)
         {
-            var bookings = await _context.Bookings
+            var query = _context.Bookings
                 .Where(b => b.BookingPassengers.Any(bp => bp.Passenger.PassportNumber == passportNumber))
-                .OrderByDescending(b => b.CreatedAt)
+                .OrderByDescending(b => b.CreatedAt);
+
+            return Ok(await SelectBookings(query).ToListAsync());
+        }
+
+        private static IQueryable<BookingDTO> SelectBookings(IQueryable<Models.Booking> bookings)
+        {
+            return bookings
                 .Select(b => new BookingDTO
                 {
                     BookingNumber = b.BookingNumber,
                     Status = b.Status.ToString(),
                     CreatedAt = b.CreatedAt,
-
                     Flight = new FlightDTO
                     {
                         Id = b.Flight.Id,
@@ -116,14 +84,18 @@ namespace AirportPassengerCheckIn.Controllers
                         LastName = bp.Passenger.LastName,
                         MiddleName = bp.Passenger.MiddleName,
                         PassportNumber = bp.Passenger.PassportNumber,
-                        RegistrationStatus = bp.Registration != null ? bp.Registration.Status.ToString() : null,
-                        SeatNumber = bp.Registration == null ? null :
-                                        bp.Registration.Seat == null ? null : bp.Registration.Seat.SeatNumber
+                        SeatClass = bp.SeatClass.ToString(),
+                        CountPaidBaggages = bp.CountPaidBaggages,
+                        RegistrationStatus = bp.Registrations
+                            .Where(r => r.Status != RegistrationStatus.Canceled)
+                            .Select(r => r.Status.ToString())
+                            .FirstOrDefault(),
+                        SeatNumber = bp.Registrations
+                            .Where(r => r.Status != RegistrationStatus.Canceled)
+                            .Select(r => r.Seat == null ? null : r.Seat.SeatNumber)
+                            .FirstOrDefault()
                     }).ToList()
-                })
-                .ToListAsync();
-
-            return Ok(bookings);
+                });
         }
 
         [HttpPatch("{bookingNumber}/cancel")]

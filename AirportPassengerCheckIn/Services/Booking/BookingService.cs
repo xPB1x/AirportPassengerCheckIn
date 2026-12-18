@@ -27,6 +27,15 @@ namespace AirportPassengerCheckIn.Services.Booking
                 throw new InvalidOperationException("Empty Booking");
             }
 
+            foreach (var passenger in request.Passengers)
+            {
+                if (passenger?.SeatClass == null || !Enum.IsDefined(passenger.SeatClass.Value))
+                    throw new InvalidOperationException("Укажите допустимый класс обслуживания.");
+
+                if (passenger.CountPaidBaggages < 0)
+                    throw new InvalidOperationException("Количество мест багажа не может быть отрицательным.");
+            }
+
             var passportNumbers = request.Passengers
                 .Select(p => p.PassportNumber.Trim())
                 .ToList();
@@ -34,6 +43,14 @@ namespace AirportPassengerCheckIn.Services.Booking
             if (passportNumbers.Distinct(StringComparer.OrdinalIgnoreCase).Count() != passportNumbers.Count)
             {
                 throw new InvalidOperationException("There shouldnt be identical passports");
+            }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            if (_context.Database.IsNpgsql())
+            {
+                // Одновременные бронирования на один рейс проверяют остаток мест по очереди.
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT \"Id\" FROM \"Flights\" WHERE \"Id\" = {request.FlightId} FOR UPDATE");
             }
 
             var flight = await _context.Flights
@@ -46,21 +63,24 @@ namespace AirportPassengerCheckIn.Services.Booking
                 throw new InvalidOperationException("Flight is not found");
             }
 
-            if (flight.DepartureTime < DateTime.UtcNow)
+            if (flight.DepartureTime <= DateTime.UtcNow)
             {
                 throw new InvalidOperationException("Flight has already left");
             }
 
-            int totalSeats = flight.Aircraft.Seats.Count;
+            var bookedSeats = await _context.BookingPassengers
+                .Where(bp => bp.Booking.FlightId == flight.Id &&
+                             bp.Booking.Status == BookingStatus.Confirmed)
+                .GroupBy(bp => bp.SeatClass)
+                .Select(group => new { SeatClass = group.Key, Count = group.Count() })
+                .ToDictionaryAsync(item => item.SeatClass, item => item.Count);
 
-            int bookingPassengers = await _context.Bookings
-                .Where(b => b.FlightId == flight.Id && b.Status != BookingStatus.Cancelled)
-                .SelectMany(b => b.BookingPassengers)
-                .CountAsync();
-
-            if (bookingPassengers + request.Passengers.Count > totalSeats)
+            foreach (var group in request.Passengers.GroupBy(p => p.SeatClass!.Value))
             {
-                throw new InvalidOperationException("Not enough available seats");
+                var capacity = flight.Aircraft.Seats.Count(seat => seat.Class == group.Key);
+                var available = capacity - bookedSeats.GetValueOrDefault(group.Key);
+                if (group.Count() > available)
+                    throw new InvalidOperationException($"Недостаточно мест в классе {group.Key}.");
             }
 
             var booking = new Models.Booking
@@ -109,12 +129,15 @@ namespace AirportPassengerCheckIn.Services.Booking
 
                 booking.BookingPassengers.Add(new BookingPassenger
                 {
-                    Passenger = passenger
+                    Passenger = passenger,
+                    SeatClass = passengerRequest.SeatClass!.Value,
+                    CountPaidBaggages = passengerRequest.CountPaidBaggages
                 });
             }
             _context.Bookings.Add(booking);
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return new CreateBookingResponse
             {

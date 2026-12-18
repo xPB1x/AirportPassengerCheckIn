@@ -1,30 +1,28 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using AirportPassengerCheckIn.Models;
 using AirportPassengerCheckIn.Models.Enums;
-using AirportPassengerCheckIn.Services;
+using AirportPassengerCheckIn.DTOs.Bookings;
 using AirportPassengerCheckIn.Services.Booking;
-
 
 namespace AirportPassengerCheckIn.Data
 {
     public static class DbInitializer
     {
-        public static async Task InitializeAsync(ApplicationDbContext context, BookingNumberService bookingNumberGenerator)
+        public static async Task InitializeAsync(ApplicationDbContext context)
         {
             //Block1 Entities without relationships
             if (!await context.Airports.AnyAsync())
             {
                 var airports = new List<Airport>
                 {
-                    new Airport { Name = "Международный аэропорт Шереметьево", CodeIATA = "SVO", Country = "Россия", City = "Москва" },
-                    new Airport { Name = "Международный аэропорт Внуково", CodeIATA = "VKO", Country = "Россия", City = "Москва" },
-                    new Airport { Name = "Международный аэропорт Сочи", CodeIATA = "AER", Country = "Россия", City = "Сочи" },
-                    new Airport { Name= "Аэропорт Пулково", CodeIATA = "LED", Country = "Россия", City = "Санкт-Петербург" },
+                    new Airport { Name = "Международный аэропорт Шереметьево", CodeIATA = "SVO", Country = "Россия", City = "Москва", TimeZoneId = "Europe/Moscow" },
+                    new Airport { Name = "Международный аэропорт Внуково", CodeIATA = "VKO", Country = "Россия", City = "Москва", TimeZoneId = "Europe/Moscow" },
+                    new Airport { Name = "Международный аэропорт Сочи", CodeIATA = "AER", Country = "Россия", City = "Сочи", TimeZoneId = "Europe/Moscow" },
+                    new Airport { Name= "Аэропорт Пулково", CodeIATA = "LED", Country = "Россия", City = "Санкт-Петербург", TimeZoneId = "Europe/Moscow" },
                 };
                 await context.Airports.AddRangeAsync(airports);
                 await context.SaveChangesAsync();
             }
-            
 
             if (!await context.AircraftTypes.AnyAsync())
             {
@@ -39,26 +37,6 @@ namespace AirportPassengerCheckIn.Data
                 await context.AircraftTypes.AddRangeAsync(aircraftTypes);
                 await context.SaveChangesAsync();
             }
-
-            if (!await context.Passengers.AnyAsync())
-            {
-                var passengers = new List<Passenger>
-                {
-                    new Passenger { FirstName = "Павел", LastName = "Брызгалов", MiddleName="Алексеевич",
-                        BirthDate = new DateOnly(2006, 8, 17), PassportNumber = "1726000000" },
-                    new Passenger { FirstName = "Михаил", LastName = "Зякин", MiddleName="Юрьевич",
-                        BirthDate = new DateOnly(2005, 8, 31), PassportNumber = "1725000000" },
-                    new Passenger { FirstName = "Илья", LastName = "Горин", MiddleName="Владимирович",
-                        BirthDate = new DateOnly(2004, 7, 28), PassportNumber = "1724000000" },
-                    new Passenger { FirstName = "Никита", LastName = "Рогов", MiddleName="Николаевич",
-                        BirthDate = new DateOnly(2004, 1, 26), PassportNumber = "1723000000" },
-                    new Passenger { FirstName = "Иван", LastName = "Смирнов", MiddleName="Иванович",
-                        BirthDate = new DateOnly(1988, 11, 5), PassportNumber = "1715000000" },
-                };
-                await context.Passengers.AddRangeAsync(passengers);
-                await context.SaveChangesAsync();
-            }
-
 
             if (!await context.AirportEmployees.AnyAsync())
             {
@@ -75,180 +53,159 @@ namespace AirportPassengerCheckIn.Data
                 await context.SaveChangesAsync();
             }
 
-            // Block2 Entities with relationships on Block1 Entities
-
-            var boeing737800 = await context.AircraftTypes.FirstOrDefaultAsync(a => a.Model == "737-800");
-            var boeing737MAX = await context.AircraftTypes.FirstOrDefaultAsync(a => a.Model == "737 MAX");
-            var boeing777300ER = await context.AircraftTypes.FirstOrDefaultAsync(a => a.Model == "777-300ER");
-            var airbusA320100 = await context.AircraftTypes.FirstOrDefaultAsync(a => a.Model == "A320-100");
-            var airbusA320200 = await context.AircraftTypes.FirstOrDefaultAsync(a => a.Model == "A320-200");
-
-            
-
             if (!await context.Aircrafts.AnyAsync())
             {
+                var types = await context.AircraftTypes.ToDictionaryAsync(t => new { t.Company, t.Model });
                 var aircrafts = new List<Aircraft>
                 {
-                    new Aircraft { AircraftNumber = "RA-00001", AircraftType = boeing737800 },
-                    new Aircraft { AircraftNumber = "RA-00002", AircraftType = boeing737MAX },
-                    new Aircraft { AircraftNumber = "RA-00003", AircraftType = boeing777300ER },
-                    new Aircraft { AircraftNumber = "RA-00004", AircraftType = airbusA320100 },
-                    new Aircraft { AircraftNumber = "RA-00005", AircraftType = airbusA320200 },
+                    new Aircraft { AircraftNumber = "RA-00001", AircraftType = types[new { Company = "Boeing", Model = "737-800" }] },
+                    new Aircraft { AircraftNumber = "RA-00002", AircraftType = types[new { Company = "Boeing", Model = "737 MAX" }] },
+                    new Aircraft { AircraftNumber = "RA-00003", AircraftType = types[new { Company = "Boeing", Model = "777-300ER" }] },
+                    new Aircraft { AircraftNumber = "RA-00004", AircraftType = types[new { Company = "Airbus", Model = "A320-100" }] },
+                    new Aircraft { AircraftNumber = "RA-00005", AircraftType = types[new { Company = "Airbus", Model = "A320-200" }] },
                 };
                 await context.Aircrafts.AddRangeAsync(aircrafts);
                 await context.SaveChangesAsync();
             }
 
-            //Block3 Entities with relationships on Block2 Entities
+            await InitializeFlightsAsync(context);
+            await InitializeSeatsAsync(context);
+        }
 
-            var aircraftRA00001 = await context.Aircrafts.FirstOrDefaultAsync(a => a.AircraftNumber == "RA-00001");
-            var aircraftRA00002 = await context.Aircrafts.FirstOrDefaultAsync(a => a.AircraftNumber == "RA-00002");
-            var aircraftRA00003 = await context.Aircrafts.FirstOrDefaultAsync(a => a.AircraftNumber == "RA-00003");
-            var aircraftRA00004 = await context.Aircrafts.FirstOrDefaultAsync(a => a.AircraftNumber == "RA-00004");
-            var aircraftRA00005 = await context.Aircrafts.FirstOrDefaultAsync(a => a.AircraftNumber == "RA-00005");
+        private static async Task InitializeFlightsAsync(ApplicationDbContext context)
+        {
+            if (await context.Flights.AnyAsync())
+                return;
 
-            if (!await context.Flights.AnyAsync())
+            var airports = await context.Airports.ToDictionaryAsync(a => a.CodeIATA);
+            var aircraft = await context.Aircrafts.ToDictionaryAsync(a => a.AircraftNumber);
+            var now = DateTime.UtcNow;
+
+            Flight CreateFlight(string number, string from, string to, string aircraftNumber,
+                                int hoursToDeparture, int durationMinutes)
             {
-                var SVO = await context.Airports.FirstOrDefaultAsync(a => a.CodeIATA == "SVO");
-                var VKO = await context.Airports.FirstOrDefaultAsync(a => a.CodeIATA == "VKO");
-                var AER = await context.Airports.FirstOrDefaultAsync(a => a.CodeIATA == "AER");
-                var LED = await context.Airports.FirstOrDefaultAsync(a => a.CodeIATA == "LED");
-
-                var flights = new List<Flight>
+                var departure = now.AddHours(hoursToDeparture);
+                return new Flight
                 {
-                    new Flight { FlightNumber = "SU0001", DepartureAirport = SVO, ArrivalAirport = AER, 
-                        DepartureTime = new DateTime(2026, 11, 25, 10, 0, 0, DateTimeKind.Utc), 
-                        ArrivalTime = new DateTime(2024,11, 25, 13, 55, 0, DateTimeKind.Utc),
-                        Aircraft = aircraftRA00001
-                    },
-                    new Flight { FlightNumber = "SU0011", DepartureAirport = SVO, ArrivalAirport = LED,
-                        DepartureTime = new DateTime(2026, 11, 25, 8, 0, 0, DateTimeKind.Utc),
-                        ArrivalTime = new DateTime(2024, 11, 25, 9, 50, 0, DateTimeKind.Utc),
-                        Aircraft = aircraftRA00002
-                    },
-                    new Flight { FlightNumber = "SU0021", DepartureAirport = VKO, ArrivalAirport = LED,
-                        DepartureTime = new DateTime(2026, 11, 25, 12, 30, 0, DateTimeKind.Utc),
-                        ArrivalTime = new DateTime(2024, 11, 25, 16, 20, 0, DateTimeKind.Utc),
-                        Aircraft = aircraftRA00003
-                    },
-                    new Flight { FlightNumber = "SU0031", DepartureAirport = LED, ArrivalAirport = AER,
-                        DepartureTime = new DateTime(2026, 11, 25, 11, 30, 0, DateTimeKind.Utc),
-                        ArrivalTime = new DateTime(2026, 11, 25, 16, 55, 0, DateTimeKind.Utc),
-                        Aircraft = aircraftRA00004
-                    },
-                    new Flight { FlightNumber = "SU0002", DepartureAirport = AER, ArrivalAirport = SVO,
-                        DepartureTime = new DateTime(2026, 11, 25, 22, 00, 0, DateTimeKind.Utc),
-                        ArrivalTime = new DateTime(2026,11, 26, 1, 40, 0, DateTimeKind.Utc),
-                        Aircraft = aircraftRA00001
-                    },
-                    new Flight { FlightNumber = "SU0012", DepartureAirport = LED, ArrivalAirport = SVO,
-                        DepartureTime = new DateTime(2026, 11, 25, 11, 20, 0, DateTimeKind.Utc),
-                        ArrivalTime = new DateTime(2026, 11, 25, 13, 10, 0, DateTimeKind.Utc),
-                        Aircraft = aircraftRA00002
-                    },
-                    new Flight { FlightNumber = "SU0022", DepartureAirport = LED, ArrivalAirport = VKO,
-                        DepartureTime = new DateTime(2026, 11, 25, 17, 50, 0, DateTimeKind.Utc),
-                        ArrivalTime = new DateTime(2026, 11, 25, 21, 30, 0, DateTimeKind.Utc),
-                        Aircraft = aircraftRA00003
-                    },
-                    new Flight { FlightNumber = "SU0032", DepartureAirport = AER, ArrivalAirport = LED,
-                        DepartureTime = new DateTime(2026, 6, 1, 13, 50, 0, DateTimeKind.Utc),
-                        ArrivalTime = new DateTime(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc),
-                        Aircraft = aircraftRA00004
-                    },
+                    FlightNumber = number,
+                    DepartureAirport = airports[from],
+                    ArrivalAirport = airports[to],
+                    Aircraft = aircraft[aircraftNumber],
+                    DepartureTime = departure,
+                    ArrivalTime = departure.AddMinutes(durationMinutes),
+                    MaxBaggageWeight = 15m
                 };
-
-                await context.Flights.AddRangeAsync(flights);
-                await context.SaveChangesAsync();
             }
 
-            if (!await context.Seats.AnyAsync())
+            context.Flights.AddRange(
+                CreateFlight("SU0001", "SVO", "AER", "RA-00001", 3, 235),
+                CreateFlight("SU0011", "SVO", "LED", "RA-00002", 5, 110),
+                CreateFlight("SU0021", "VKO", "LED", "RA-00003", 12, 230),
+                CreateFlight("SU0031", "LED", "AER", "RA-00004", 25, 325),
+                CreateFlight("SU0002", "AER", "SVO", "RA-00001", 9, 220),
+                CreateFlight("SU0012", "LED", "SVO", "RA-00002", 8, 110),
+                CreateFlight("SU0022", "LED", "VKO", "RA-00003", 18, 220),
+                CreateFlight("SU0032", "AER", "LED", "RA-00004", 6, 325));
+            await context.SaveChangesAsync();
+        }
+
+        private static async Task InitializeSeatsAsync(ApplicationDbContext context)
+        {
+            string[] numbers = ["RA-00001", "RA-00002", "RA-00003", "RA-00004", "RA-00005"];
+            var aircraft = await context.Aircrafts.Include(a => a.Seats)
+                .Where(a => numbers.Contains(a.AircraftNumber)).ToListAsync();
+
+            foreach (var plane in aircraft)
             {
-                var seats = new List<Seat>
+                var existing = plane.Seats.Select(s => s.SeatNumber).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                for (int row = 1; row <= 5; row++)
                 {
-                    new Seat { SeatNumber = "1A", Aircraft = aircraftRA00001, Class=SeatClass.Business },
-                    new Seat { SeatNumber = "1B", Aircraft = aircraftRA00001, Class=SeatClass.Business },
-                    new Seat { SeatNumber = "1C", Aircraft = aircraftRA00001, Class=SeatClass.Business },
-                    new Seat { SeatNumber = "1D", Aircraft = aircraftRA00001, Class=SeatClass.Business },
-                    new Seat { SeatNumber = "2A", Aircraft = aircraftRA00001, Class=SeatClass.Business },
-                    new Seat { SeatNumber = "2B", Aircraft = aircraftRA00001, Class=SeatClass.Business },
-                    new Seat { SeatNumber = "2C", Aircraft = aircraftRA00001, Class=SeatClass.Business },
-                    new Seat { SeatNumber = "2D", Aircraft = aircraftRA00001, Class=SeatClass.Business },
-                    new Seat { SeatNumber = "3A", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "3B", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "3C", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "3D", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "3E", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "3F", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "4A", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "4B", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "4C", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "4D", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "4E", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
-                    new Seat { SeatNumber = "4F", Aircraft = aircraftRA00001, Class=SeatClass.Economy },
+                    foreach (char letter in row <= 2 ? "ABCD" : "ABCDEF")
+                    {
+                        string number = $"{row}{letter}";
+                        if (!existing.Contains(number))
+                            plane.Seats.Add(new Seat
+                            {
+                                SeatNumber = number,
+                                Class = row <= 2 ? SeatClass.Business : SeatClass.Economy
+                            });
+                    }
+                }
+            }
+            await context.SaveChangesAsync();
+        }
+
+        public static async Task InitializeBookingsAsync(ApplicationDbContext context,
+            BookingService bookingService, string userId, ILogger logger)
+        {
+            static CreateBookingPassengerRequest Ticket(string firstName, string lastName, string middleName,
+                DateOnly birthDate, string passport, SeatClass seatClass, int bags = 0)
+            {
+                return new CreateBookingPassengerRequest
+                {
+                    FirstName = firstName,
+                    LastName = lastName,
+                    MiddleName = middleName,
+                    PassportNumber = passport,
+                    BirthDate = birthDate,
+                    SeatClass = seatClass,
+                    CountPaidBaggages = bags
                 };
-                await context.Seats.AddRangeAsync(seats);
-                await context.SaveChangesAsync();
             }
 
+            var scenarios = new (string Number, List<CreateBookingPassengerRequest> Passengers)[]
+            {
+                ("SU0032", [
+                    Ticket("Павел", "Брызгалов", "Алексеевич", new DateOnly(2006, 8, 17), "1726000000", SeatClass.Business),
+                    Ticket("Михаил", "Зякин", "Юрьевич", new DateOnly(2005, 8, 31), "1725000000", SeatClass.Economy)]),
+                ("SU0032", [Ticket("Илья", "Горин", "Владимирович", new DateOnly(2004, 7, 28), "1724000000", SeatClass.Economy)]),
+                ("SU0001", [Ticket("Никита", "Рогов", "Николаевич", new DateOnly(2004, 1, 26), "1723000000", SeatClass.Business, 2)]),
+                ("SU0001", [Ticket("Иван", "Смирнов", "Иванович", new DateOnly(1988, 11, 5), "1715000000", SeatClass.Economy, 1)]),
+                ("SU0011", [Ticket("Максим", "Фомин", "Олегович", new DateOnly(1998, 4, 12), "9900181206", SeatClass.Economy)]),
+                ("SU0031", [Ticket("Ольга", "Громова", "Андреевна", new DateOnly(1995, 9, 23), "9900181207", SeatClass.Economy)])
+            };
 
-            //Block4 Entities with relationships on Block3 Entities
+            var numbers = scenarios.Select(s => s.Number).Distinct().ToArray();
+            var flights = await context.Flights.Where(f => numbers.Contains(f.FlightNumber)).ToListAsync();
+            foreach (var scenario in scenarios)
+            {
+                var matches = flights.Where(f => f.FlightNumber == scenario.Number).ToList();
+                if (matches.Count != 1)
+                {
+                    logger.LogWarning("Для демоброни нужен один рейс {Number}, найдено {Count}.",
+                        scenario.Number, matches.Count);
+                    continue;
+                }
 
-            //if (!await context.Bookings.AnyAsync())
-            //{
-            //    var flightSU0001 = await context.Flights.FirstOrDefaultAsync(f => f.FlightNumber == "SU0001");
-            //    var flightSU0011 = await context.Flights.FirstOrDefaultAsync(f => f.FlightNumber == "SU0011");
-            //    var flightSU0021 = await context.Flights.FirstOrDefaultAsync(f => f.FlightNumber == "SU0021");
-            //    var flightSU0031 = await context.Flights.FirstOrDefaultAsync(f => f.FlightNumber == "SU0031");
-            //    var flightSU0002 = await context.Flights.FirstOrDefaultAsync(f => f.FlightNumber == "SU0002");
-            //    var flightSU0012 = await context.Flights.FirstOrDefaultAsync(f => f.FlightNumber == "SU0012");
-            //    var flightSU0022 = await context.Flights.FirstOrDefaultAsync(f => f.FlightNumber == "SU0022");
-            //    var flightSU0032 = await context.Flights.FirstOrDefaultAsync(f => f.FlightNumber == "SU0032");
+                var flight = matches[0];
+                var passports = scenario.Passengers.Select(p => p.PassportNumber).ToArray();
+                // Учитываем и отменённые бронирования, чтобы не восстанавливать их при запуске.
+                if (await context.BookingPassengers.AnyAsync(bp => bp.Booking.UserId == userId &&
+                    bp.Booking.FlightId == flight.Id && passports.Contains(bp.Passenger.PassportNumber)))
+                    continue;
 
-            //    var bookingNumber1 = await bookingNumberGenerator.GenerateAsync();
-            //    var bookingNumber2 = await bookingNumberGenerator.GenerateAsync();
-            //    var bookingNumber3 = await bookingNumberGenerator.GenerateAsync();
-            //    var bookingNumber4 = await bookingNumberGenerator.GenerateAsync();
-            //    var bookingNumber5 = await bookingNumberGenerator.GenerateAsync();
-            //    var bookingNumber6 = await bookingNumberGenerator.GenerateAsync();
-            //    var bookingNumber7 = await bookingNumberGenerator.GenerateAsync();
-            //    var bookingNumber8 = await bookingNumberGenerator.GenerateAsync();
+                if (flight.DepartureTime <= DateTime.UtcNow)
+                {
+                    logger.LogWarning("Рейс {Number} уже вылетел. Обновите даты через refresh-demo-flights.sql.",
+                        scenario.Number);
+                    continue;
+                }
 
-            //    var bookings = new List<Booking>
-            //    {
-            //        new Booking { BookingNumber = bookingNumber1, Flight = flightSU0001, CreatedAt = DateTime.UtcNow, Status = BookingStatus.Pending },
-            //        new Booking { BookingNumber = bookingNumber2, Flight = flightSU0011, CreatedAt = DateTime.UtcNow, Status = BookingStatus.Pending },
-            //        new Booking { BookingNumber = bookingNumber3, Flight = flightSU0021, CreatedAt = DateTime.UtcNow, Status = BookingStatus.Pending },
-            //        new Booking { BookingNumber = bookingNumber4, Flight = flightSU0031, CreatedAt = DateTime.UtcNow, Status = BookingStatus.Pending },
-            //        new Booking { BookingNumber = bookingNumber5, Flight = flightSU0002, CreatedAt = DateTime.UtcNow, Status = BookingStatus.Pending },
-            //        new Booking { BookingNumber = bookingNumber6, Flight = flightSU0012, CreatedAt = DateTime.UtcNow, Status = BookingStatus.Pending },
-            //        new Booking { BookingNumber = bookingNumber7, Flight = flightSU0022, CreatedAt = DateTime.UtcNow, Status = BookingStatus.Pending },
-            //        new Booking { BookingNumber = bookingNumber8, Flight = flightSU0032, CreatedAt = DateTime.UtcNow, Status = BookingStatus.Pending }
-            //    };
-            //    await context.Bookings.AddRangeAsync(bookings);
-            //    await context.SaveChangesAsync();
-            //}
-
-            //if (!await context.BookingPassengers.AnyAsync())
-            //{
-            //    var booking1 = await context.Bookings.FirstOrDefaultAsync(b => b.Flight.FlightNumber == "SU0001");
-            //    var booking2 = await context.Bookings.FirstOrDefaultAsync(b => b.Flight.FlightNumber == "SU0011");
-            //    var booking3 = await context.Bookings.FirstOrDefaultAsync(b => b.Flight.FlightNumber == "SU0021");
-            //    var booking4 = await context.Bookings.FirstOrDefaultAsync(b => b.Flight.FlightNumber == "SU0031");
-            //    var passenger1 = await context.Passengers.FirstOrDefaultAsync(p => p.PassportNumber == "1726000000");
-            //    var passenger2 = await context.Passengers.FirstOrDefaultAsync(p => p.PassportNumber == "1725000000");
-            //    var passenger3 = await context.Passengers.FirstOrDefaultAsync(p => p.PassportNumber == "1724000000");
-            //    var passenger4 = await context.Passengers.FirstOrDefaultAsync(p => p.PassportNumber == "1723000000");
-            //    var bookingPassengers = new List<BookingPassenger>
-            //    {
-            //        new BookingPassenger { Booking = booking1, Passenger = passenger1 },
-            //        new BookingPassenger { Booking = booking2, Passenger = passenger2 },
-            //        new BookingPassenger { Booking = booking3, Passenger = passenger3 },
-            //        new BookingPassenger { Booking = booking4, Passenger = passenger4 }
-            //    };
-            //    await context.BookingPassengers.AddRangeAsync(bookingPassengers);
-            //    await context.SaveChangesAsync();
-            //}
+                try
+                {
+                    await bookingService.CreateBookingAsync(new CreateBookingRequest
+                    {
+                        FlightId = flight.Id,
+                        Passengers = scenario.Passengers
+                    }, userId);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    // После отката транзакции не сохраняем изменения неудачной брони со следующей.
+                    context.ChangeTracker.Clear();
+                    logger.LogWarning(ex, "Не удалось создать демобронь на рейс {Number}.", scenario.Number);
+                }
+            }
         }
     }
 }
